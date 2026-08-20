@@ -34,20 +34,18 @@ export const site = {
     },
     {
       company: '業務委託（副業） · スタートアップ',
-      title: 'Windows デスクトップアプリのトラッキング基盤・スクリーンキャプチャ / OCR',
+      title: 'デスクトップアプリケーションの開発',
       period: '2026.05 – 現在',
-      role: 'Software Engineer（Rust / TypeScript / Python）',
+      role: 'Software Engineer',
       summary:
-        'PC 上の作業コンテキスト（画面・入力・ウィンドウ遷移）を記録して可視化するデスクトップアプリを、本業と並行して業務委託で開発。Rust 製トラッカーと画面キャプチャ / OCR パイプラインの精度改善を中心に、トレイ UI からセキュリティ CI まで担当。',
+        'PC 上の作業を記録・可視化するデスクトップアプリを、本業と並行して業務委託で開発。Rust 製のデータ収集コンポーネントと画面解析まわりを中心に、UI からセキュリティ CI まで幅広く担当。',
       points: [
-        'Windows UI Automation で取得できるテキストは OCR を回避し、コンテンツ量やロールに応じて切り替えるハイブリッド抽出の判定ロジックを実装',
-        '日本語 OCR の精度改善。1 文字単位の認識結果の行マージ、トークン Jaccard による重複排除、フレーム別バウンディングボックスの扱い',
-        'キーストローク・クリック・スクロールのイベントトラッカー改善。フォーカス変化でのバースト分割、フォーカス中 UI 要素による補強、ウィンドウタイトル / URL の取得タイミング修正',
-        'トレイのステータス表示と録画状態アイコン、日本語ローカライズ、一時停止リマインダー通知',
-        '除外ルールのバージョン通知による即時反映、デフォルトルールの保護',
-        'Snyk（Rust SBOM / Node）と gitleaks による CI のセキュリティゲート整備、依存パッケージの追従',
+        '画面やウィンドウから情報を取得する処理の精度・安定性の改善',
+        'ユーザー操作イベントを収集するロジックの設計・改善',
+        'デスクトップ UI の機能追加とローカライズ',
+        'CI でのセキュリティスキャンと依存関係の運用整備',
       ],
-      tags: ['Rust', 'Tauri', 'TypeScript', 'Next.js', 'Bun', 'Python', 'Windows UIA', 'OCR'],
+      tags: ['Rust', 'Tauri', 'TypeScript', 'Python'],
     },
     {
       company: 'マーケティングテクノロジー企業 · 開発本部',
@@ -179,11 +177,10 @@ export const site = {
   ] as { title: string; url: string; date: string }[],
 
   // Contact の見出し文。受付状況に合わせて書き換え
-  contactMessage: '設計や運用の話はいつでも歓迎です。メールか各 SNS からどうぞ。',
+  contactMessage: '設計や運用の話はいつでも歓迎です。GitHub か各 SNS からどうぞ。',
 
   links: {
     github: 'https://github.com/kitade-shogo',
-    email: 'TODO@example.com', // 公開用メールアドレス
     zenn: 'https://zenn.dev/ki2nik',
     qiita: 'https://qiita.com/kobenikawaii',
     x: 'https://x.com/kobenisikakatan',

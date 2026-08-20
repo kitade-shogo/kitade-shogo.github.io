@@ -50,7 +50,6 @@ const fs = {
     site.links.zenn ? `zenn   : ${site.links.zenn}` : '',
     site.links.qiita ? `qiita  : ${site.links.qiita}` : '',
     site.links.x ? `x      : ${site.links.x}` : '',
-    !site.links.email.startsWith('TODO') ? `mail   : ${site.links.email}` : '',
   ]
     .filter(Boolean)
     .join('\n'),

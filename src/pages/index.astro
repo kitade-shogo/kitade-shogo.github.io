@@ -4,7 +4,6 @@ import Terminal from '../components/Terminal.astro';
 import { site } from '../data/site';
 
 const year = new Date().getFullYear();
-const mailto = site.links.email.startsWith('TODO') ? null : `mailto:${site.links.email}`;
 ---
 
 <Base>
@@ -176,7 +175,6 @@ const mailto = site.links.email.startsWith('TODO') ? null : `mailto:${site.links
         <div>
           <p>{site.contactMessage}</p>
           <ul>
-            {mailto && <li><a href={mailto}>{site.links.email}</a></li>}
             <li><a href={site.links.github}>github.com/{site.handle}</a></li>
             {site.links.zenn && <li><a href={site.links.zenn}>Zenn</a></li>}
             {site.links.qiita && <li><a href={site.links.qiita}>Qiita</a></li>}
