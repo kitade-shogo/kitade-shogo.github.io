@@ -1,0 +1,364 @@
+---
+import { site } from '../data/site';
+
+// site.ts から仮想ファイルシステムを組み立てる（クライアントへ JSON で渡す）
+const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .replace(/[（(].*?[)）]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+const workFiles: Record<string, string> = {};
+const workIndex: string[] = [];
+site.work.forEach((w, i) => {
+  const tagSlug = slug(w.tags[0] || 'work');
+  const name = `${String(i + 1).padStart(2, '0')}-${tagSlug}.md`;
+  workIndex.push(`${name}\t${w.period}\t${w.title}`);
+  workFiles[name] = [
+    `# ${w.title}`,
+    `${w.company ? w.company + ' · ' : ''}${w.period}${w.role ? ' · ' + w.role : ''}`,
+    '',
+    w.summary,
+    '',
+    ...w.points.map((p) => `- ${p}`),
+    '',
+    `tags: ${w.tags.join(', ')}`,
+  ].join('\n');
+});
+
+const projectFiles: Record<string, string> = {};
+site.projects.forEach((p) => {
+  projectFiles[`${p.title}.md`] = [`# ${p.title}`, p.url, '', p.desc, '', `tags: ${p.tags.join(', ')}`].join('\n');
+});
+
+const fs = {
+  'about.md': [`# ${site.name}`, `${site.title} · ${site.location}`, '', site.intro].join('\n'),
+  'approach.md': site.approach.map((a) => `## ${a.title}\n${a.body}`).join('\n\n'),
+  'skills.md': site.skills.map((g) => `## ${g.group}\n${g.items.map((i) => `- ${i}`).join('\n')}`).join('\n\n'),
+  'background.md': [
+    '## Education',
+    ...site.education.map((e) => `- ${e.period}  ${e.school}${e.detail ? ' ' + e.detail : ''}${e.status ? ' · ' + e.status : ''}`),
+    '',
+    '## Publication',
+    ...site.publications.map((p) => `- ${p.title}\n  ${p.authors}\n  ${p.venue}\n  ${p.url}`),
+  ].join('\n'),
+  'contact.md': [
+    site.contactMessage,
+    '',
+    `github : ${site.links.github}`,
+    site.links.zenn ? `zenn   : ${site.links.zenn}` : '',
+    site.links.qiita ? `qiita  : ${site.links.qiita}` : '',
+    site.links.x ? `x      : ${site.links.x}` : '',
+    !site.links.email.startsWith('TODO') ? `mail   : ${site.links.email}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n'),
+  'work/': workFiles,
+  'projects/': projectFiles,
+};
+
+const data = {
+  name: site.name,
+  title: site.title,
+  tagline: site.tagline,
+  location: site.location,
+  handle: site.handle,
+  links: site.links,
+  workIndex,
+  fs,
+};
+---
+
+<section class="term" id="top" aria-label="インタラクティブなターミナル">
+  <div class="term-bar">
+    <span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span>
+    <span class="term-title">{site.handle} — zsh</span>
+  </div>
+  <div class="term-body" id="term-out" aria-live="polite">
+    <!-- JS なしでも読めるように初期状態を静的に描画 -->
+    <div class="line"><span class="prompt">$</span> whoami</div>
+    <div class="out static">
+      <h1 class="term-h1">{site.name}</h1>
+      <div class="muted">{site.title} · {site.location}</div>
+      <div>{site.tagline}</div>
+    </div>
+    <div class="line"><span class="prompt">$</span> ls work/</div>
+    <div class="out static">
+      {
+        workIndex.map((row) => {
+          const [n, p, t] = row.split('\t');
+          return (
+            <div class="row">
+              <span class="blue">{n}</span>
+              <span class="muted">{p}</span>
+              <span>{t}</span>
+            </div>
+          );
+        })
+      }
+    </div>
+  </div>
+  <form class="term-line" id="term-form" autocomplete="off">
+    <label for="term-in" class="prompt">$</label>
+    <input id="term-in" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="コマンド入力" />
+  </form>
+  <div class="term-chips" aria-label="よく使うコマンド">
+    <button type="button" data-cmd="help">help</button>
+    <button type="button" data-cmd={`cat work/${workIndex[0].split('\t')[0]}`}>cat work/{workIndex[0].split('\t')[0]}</button>
+    <button type="button" data-cmd="cat skills.md">skills</button>
+    <button type="button" data-cmd="cat background.md">background</button>
+    <button type="button" data-cmd="open github">open github</button>
+    <button type="button" data-cmd="gui">gui ↓</button>
+  </div>
+</section>
+
+<script define:vars={{ data }}>
+  const out = document.getElementById('term-out');
+  const form = document.getElementById('term-form');
+  const input = document.getElementById('term-in');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const linkify = (s) => esc(s).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1">$1</a>');
+
+  const history = [];
+  let hIdx = -1;
+
+  function print(html, cls = 'out') {
+    const d = document.createElement('div');
+    d.className = cls;
+    d.innerHTML = html;
+    out.appendChild(d);
+    out.scrollTop = out.scrollHeight;
+  }
+  function echoCmd(cmd) {
+    print(`<span class="prompt">$</span> ${esc(cmd)}`, 'line');
+  }
+
+  // ---- virtual fs helpers ----
+  function listDir(path) {
+    const p = (path || '').replace(/^\.\//, '').replace(/\/?$/, '/');
+    if (p === '/' || p === '') {
+      const files = Object.keys(data.fs).map((k) => (k.endsWith('/') ? `<span class="blue">${k}</span>` : k));
+      return files.join('   ');
+    }
+    const dir = data.fs[p];
+    if (!dir || typeof dir !== 'object') return null;
+    if (p === 'work/') {
+      return data.workIndex
+        .map((r) => {
+          const [n, per, t] = r.split('\t');
+          return `<div class="row"><span class="blue">${esc(n)}</span><span class="muted">${esc(per)}</span><span>${esc(t)}</span></div>`;
+        })
+        .join('');
+    }
+    return Object.keys(dir).join('   ');
+  }
+  function readFile(path) {
+    const p = (path || '').replace(/^\.\//, '');
+    if (data.fs[p] && typeof data.fs[p] === 'string') return data.fs[p];
+    const m = p.match(/^([^/]+\/)(.+)$/);
+    if (m && data.fs[m[1]] && data.fs[m[1]][m[2]]) return data.fs[m[1]][m[2]];
+    return null;
+  }
+  function allPaths() {
+    const r = [];
+    for (const k of Object.keys(data.fs)) {
+      r.push(k);
+      if (typeof data.fs[k] === 'object') for (const f of Object.keys(data.fs[k])) r.push(k + f);
+    }
+    return r;
+  }
+  function renderMd(md) {
+    return md
+      .split('\n')
+      .map((l) => {
+        if (l.startsWith('# ')) return `<span class="h1">${esc(l.slice(2))}</span>`;
+        if (l.startsWith('## ')) return `<span class="h2">${esc(l.slice(3))}</span>`;
+        if (l.startsWith('- ')) return `  <span class="muted">-</span> ${linkify(l.slice(2))}`;
+        if (l.startsWith('tags: ')) return `<span class="muted">tags:</span> <span class="amber">${esc(l.slice(6))}</span>`;
+        return linkify(l);
+      })
+      .join('\n');
+  }
+
+  // ---- commands ----
+  const commands = {
+    help() {
+      return [
+        '<span class="h2">commands</span>',
+        '  <span class="blue">whoami</span>              自己紹介',
+        '  <span class="blue">ls</span> [dir]            ファイル一覧（work/ projects/）',
+        '  <span class="blue">cat</span> &lt;file&gt;          ファイルを表示（例: cat work/01-go.md）',
+        '  <span class="blue">tree</span>                全ファイルをツリー表示',
+        '  <span class="blue">open</span> &lt;github|x|zenn|qiita&gt;   外部リンクを開く',
+        '  <span class="blue">gui</span>                 通常表示へスクロール',
+        '  <span class="blue">clear</span>               画面をクリア',
+        '',
+        '<span class="muted">Tab で補完 · ↑↓ で履歴</span>',
+      ].join('\n');
+    },
+    whoami() {
+      return `<span class="h1">${esc(data.name)}</span>\n<span class="muted">${esc(data.title)} · ${esc(data.location)}</span>\n${esc(data.tagline)}`;
+    },
+    ls(arg) {
+      const r = listDir(arg);
+      return r === null ? `<span class="red">ls: ${esc(arg)}: No such directory</span>` : r;
+    },
+    cat(arg) {
+      if (!arg) return '<span class="red">cat: missing file operand</span>';
+      const f = readFile(arg);
+      return f === null ? `<span class="red">cat: ${esc(arg)}: No such file</span>` : renderMd(f);
+    },
+    tree() {
+      const lines = ['.'];
+      const keys = Object.keys(data.fs);
+      keys.forEach((k, i) => {
+        const last = i === keys.length - 1;
+        lines.push(`${last ? '└──' : '├──'} ${typeof data.fs[k] === 'object' ? `<span class="blue">${k}</span>` : k}`);
+        if (typeof data.fs[k] === 'object') {
+          const fs = Object.keys(data.fs[k]);
+          fs.forEach((f, j) => lines.push(`${last ? '    ' : '│   '}${j === fs.length - 1 ? '└──' : '├──'} ${esc(f)}`));
+        }
+      });
+      return lines.join('\n');
+    },
+    open(arg) {
+      const map = { github: data.links.github, x: data.links.x, zenn: data.links.zenn, qiita: data.links.qiita, linkedin: data.links.linkedin };
+      const url = map[(arg || '').toLowerCase()];
+      if (!url) return `<span class="red">open: unknown target "${esc(arg || '')}"</span>  <span class="muted">(github | x | zenn | qiita)</span>`;
+      window.open(url, '_blank', 'noopener');
+      return `<span class="muted">opening</span> <a href="${url}">${url}</a>`;
+    },
+    gui() {
+      document.getElementById('about')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+      return '<span class="muted">scrolling to GUI…</span>';
+    },
+    clear() {
+      out.innerHTML = '';
+      return null;
+    },
+    pwd() {
+      return `/home/${data.handle}`;
+    },
+    echo(arg) {
+      return esc(arg || '');
+    },
+    date() {
+      return new Date().toString();
+    },
+    history() {
+      return history.map((h, i) => `  ${String(i + 1).padStart(3)}  ${esc(h)}`).join('\n') || '';
+    },
+    sudo() {
+      return '<span class="red">kitade-shogo is not in the sudoers file. This incident will be reported.</span>';
+    },
+    exit() {
+      return '<span class="muted">logout</span>\n<span class="muted">(ページは閉じません。スクロールすると GUI があります)</span>';
+    },
+  };
+  commands.ll = commands.ls;
+  commands.less = commands.cat;
+  commands.more = commands.cat;
+  commands.man = () => commands.help();
+  commands.vim = commands.nano = () => '<span class="muted">read-only filesystem. try: cat</span>';
+
+  function run(raw) {
+    const cmd = raw.trim();
+    if (!cmd) return;
+    echoCmd(cmd);
+    history.push(cmd);
+    hIdx = history.length;
+    const [name, ...rest] = cmd.split(/\s+/);
+    const arg = rest.join(' ');
+    const fn = commands[name];
+    if (!fn) {
+      print(`<span class="red">zsh: command not found: ${esc(name)}</span>  <span class="muted">— try <span class="amber">help</span></span>`);
+      return;
+    }
+    const res = fn(arg);
+    if (res !== null && res !== undefined) print(res);
+  }
+
+  // ---- input handling ----
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    run(input.value);
+    input.value = '';
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (hIdx > 0) input.value = history[--hIdx];
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      hIdx = Math.min(hIdx + 1, history.length);
+      input.value = history[hIdx] || '';
+    } else if (e.key === 'Tab') {
+      e.preventDefault();
+      const v = input.value;
+      const parts = v.split(/\s+/);
+      if (parts.length === 1) {
+        const c = Object.keys(commands).filter((k) => k.startsWith(parts[0]));
+        if (c.length === 1) input.value = c[0] + ' ';
+        else if (c.length > 1) print(c.join('  '), 'out muted');
+      } else {
+        const prefix = parts[parts.length - 1];
+        const pool = parts[0] === 'open' ? ['github', 'x', 'zenn', 'qiita'] : allPaths();
+        const c = pool.filter((p) => p.startsWith(prefix));
+        if (c.length === 1) input.value = parts.slice(0, -1).join(' ') + ' ' + c[0];
+        else if (c.length > 1) print(c.join('  '), 'out muted');
+      }
+    } else if (e.key === 'l' && e.ctrlKey) {
+      e.preventDefault();
+      commands.clear();
+    }
+  });
+  document.querySelectorAll('.term-chips button').forEach((b) =>
+    b.addEventListener('click', () => {
+      run(b.dataset.cmd);
+      input.focus();
+    })
+  );
+  document.querySelector('.term-body').addEventListener('click', () => input.focus());
+
+  // ---- boot sequence (typing replay) ----
+  const boot = ['whoami', 'ls work/'];
+  let skipped = false;
+  const skip = () => (skipped = true);
+  if (reduced || window.innerWidth < 640) {
+    input.focus({ preventScroll: true });
+  } else {
+    out.innerHTML = '';
+    document.addEventListener('keydown', skip, { once: true });
+    (async () => {
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const typing = document.createElement('div');
+      typing.className = 'line';
+      out.appendChild(typing);
+      for (const cmd of boot) {
+        typing.innerHTML = '<span class="prompt">$</span> <span class="cursor"></span>';
+        let buf = '';
+        for (const ch of cmd) {
+          if (skipped) break;
+          buf += ch;
+          typing.innerHTML = `<span class="prompt">$</span> ${esc(buf)}<span class="cursor"></span>`;
+          await sleep(45 + Math.random() * 50);
+        }
+        if (skipped) break;
+        await sleep(250);
+        typing.remove();
+        run(cmd);
+        out.appendChild(typing);
+        await sleep(400);
+      }
+      typing.remove();
+      if (skipped) {
+        out.innerHTML = '';
+        boot.forEach(run);
+      }
+      input.focus({ preventScroll: true });
+    })();
+  }
+</script>

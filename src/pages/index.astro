@@ -1,0 +1,195 @@
+---
+import Base from '../layouts/Base.astro';
+import Terminal from '../components/Terminal.astro';
+import { site } from '../data/site';
+
+const year = new Date().getFullYear();
+const mailto = site.links.email.startsWith('TODO') ? null : `mailto:${site.links.email}`;
+---
+
+<Base>
+  <div class="wrap">
+    <header class="site-header">
+      <a class="handle" href="/">{site.handle}</a>
+      <nav aria-label="ページ内">
+        <a href="#about">about</a>
+        <a href="#work">work</a>
+        <a href="#projects">projects</a>
+        <a href="#skills">skills</a>
+        <a href="#contact">contact</a>
+      </nav>
+    </header>
+
+    <main>
+      <Terminal />
+
+      <section class="block" id="about">
+        <h2>About</h2>
+        <div>
+          <div class="prose">
+            <p>{site.intro}</p>
+          </div>
+          <dl class="approach">
+            {
+              site.approach.map((a) => (
+                <div>
+                  <dt>{a.title}</dt>
+                  <dd>{a.body}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </div>
+      </section>
+
+      <section class="block" id="work">
+        <h2>Work</h2>
+        <div>
+          {
+            site.work.map((w) => (
+              <article class="work-item">
+                <header>
+                  <div>
+                    {w.company && <p class="company">{w.company}</p>}
+                    <h3>{w.title}</h3>
+                  </div>
+                  <span class="meta">
+                    {[w.period, w.role].filter(Boolean).join(' · ')}
+                  </span>
+                </header>
+                <p class="summary">{w.summary}</p>
+                {w.points.length > 0 && (
+                  <ul class="points">
+                    {w.points.map((p) => (
+                      <li>{p}</li>
+                    ))}
+                  </ul>
+                )}
+                <ul class="tags">
+                  {w.tags.map((t) => (
+                    <li>{t}</li>
+                  ))}
+                </ul>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section class="block" id="background">
+        <h2>Background</h2>
+        <div>
+          <ul class="education">
+            {
+              site.education.map((e) => (
+                <li>
+                  <span class="period">{e.period}</span>
+                  <span>
+                    <span class="school">{e.school}</span>
+                    {(e.detail || e.status) && (
+                      <span class="detail">{[e.detail, e.status].filter(Boolean).join(' · ')}</span>
+                    )}
+                  </span>
+                </li>
+              ))
+            }
+          </ul>
+          {
+            site.publications.length > 0 && (
+              <div class="publications">
+                <h3>Publication</h3>
+                {site.publications.map((pub) => (
+                  <article>
+                    <p class="pub-title">
+                      <a href={pub.url}>{pub.title}</a>
+                    </p>
+                    <p class="pub-meta">{pub.authors}</p>
+                    <p class="pub-meta">
+                      <em>{pub.venue}</em>
+                    </p>
+                    {pub.note && <p class="pub-note">{pub.note}</p>}
+                  </article>
+                ))}
+              </div>
+            )
+          }
+        </div>
+      </section>
+
+      <section class="block" id="projects">
+        <h2>Projects</h2>
+        <div class="projects">
+          {
+            site.projects.map((p) => (
+              <article>
+                <h3>
+                  <a href={p.url}>{p.title}</a>
+                </h3>
+                <p>{p.desc}</p>
+                <ul class="tags">
+                  {p.tags.map((t) => (
+                    <li>{t}</li>
+                  ))}
+                </ul>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section class="block" id="skills">
+        <h2>Skills</h2>
+        <div class="skills">
+          {
+            site.skills.map((g) => (
+              <div>
+                <h3>{g.group}</h3>
+                <ul>
+                  {g.items.map((s) => (
+                    <li>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
+        </div>
+      </section>
+
+      {
+        site.writing.length > 0 && (
+          <section class="block writing" id="writing">
+            <h2>Writing</h2>
+            <ul>
+              {site.writing.map((a) => (
+                <li>
+                  <a href={a.url}>{a.title}</a>
+                  <span class="date">{a.date}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      }
+
+      <section class="block contact" id="contact">
+        <h2>Contact</h2>
+        <div>
+          <p>{site.contactMessage}</p>
+          <ul>
+            {mailto && <li><a href={mailto}>{site.links.email}</a></li>}
+            <li><a href={site.links.github}>github.com/{site.handle}</a></li>
+            {site.links.zenn && <li><a href={site.links.zenn}>Zenn</a></li>}
+            {site.links.qiita && <li><a href={site.links.qiita}>Qiita</a></li>}
+            {site.links.x && <li><a href={site.links.x}>X</a></li>}
+            {site.links.linkedin && <li><a href={site.links.linkedin}>LinkedIn</a></li>}
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>© {year} {site.name}</span>
+      <span>built with Astro · hosted on GitHub Pages · <a href="#top">back to terminal</a></span>
+    </footer>
+  </div>
+</Base>
