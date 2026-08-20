@@ -342,6 +342,7 @@ const data = {
     const cmd = raw.trim();
     if (!cmd) return;
     echoCmd(cmd);
+    const cmdLine = out.lastElementChild;
     history.push(cmd);
     hIdx = history.length;
     const [name, ...rest] = cmd.split(/\s+/);
@@ -349,10 +350,15 @@ const data = {
     const fn = commands[name];
     if (!fn) {
       print(`<span class="red">zsh: command not found: ${esc(name)}</span>  <span class="muted">— try <span class="amber">help</span></span>`);
-      return;
+    } else {
+      const res = fn(arg);
+      if (res !== null && res !== undefined) print(res);
     }
-    const res = fn(arg);
-    if (res !== null && res !== undefined) print(res);
+    // 長い出力でも先頭から読めるよう、いま実行したコマンド行を可視領域の上端に合わせる
+    // （出力が短ければ最下部までしかスクロールされないので従来と同じ見え方になる）
+    if (cmdLine && cmdLine.isConnected) {
+      out.scrollTop += cmdLine.getBoundingClientRect().top - out.getBoundingClientRect().top;
+    }
   }
 
   // ---- input handling ----
