@@ -108,6 +108,7 @@ const data = {
     <button type="button" data-cmd="cat skills.md">skills</button>
     <button type="button" data-cmd="cat background.md">background</button>
     <button type="button" data-cmd="open github">open github</button>
+    <button type="button" data-cmd="open x">open x</button>
     <button type="button" data-cmd="gui">gui ↓</button>
   </div>
 </section>
@@ -182,6 +183,44 @@ const data = {
       .join('\n');
   }
 
+  // ---- yadon（ラーメンをすするヤドンの AA。文字列と同じ長さの色コード列のペア）----
+  // p=体のピンク c=口元のクリーム n=麺 b=丼 w=キバ・ナルト
+  const YADON = [
+    ['           __             __        ', '           pp             pp        '],
+    ['          /  \\           /  \\       ', '          pppp           pppp       '],
+    ['         ( (@ )         ( @) )      ', '         pppppp         pppppp      '],
+    ['     .---------------------------.  ', '     ppppppppppppppppppppppppppppp  '],
+    ['    /                             \\ ', '    p                             p '],
+    ['   |                               |', '   p                               p'],
+    ['   |      \\__/           \\__/      |', '   p      pppp           pppp      p'],
+    ['   |                               |', '   p                               p'],
+    ['   |  ,-------------------------.  |', '   p  ccccccccccccccccccccccccccc  p'],
+    ['   | /                           \\ |', '   p c                           c p'],
+    ['   | |   /\\                 /\\   | |', '   p c   ww                 ww   c p'],
+    ['   | |  \\______| | | | |______/  | |', '   p c  cccccccnnnnnnnnnccccccc  c p'],
+    ['   |  \\_______.| | | | |,_______/  |', '   p  cccccccccnnnnnnnnnccccccccc  p'],
+    ['   |           | | | | |           |', '   p           nnnnnnnnn           p'],
+    ['   |       .--===========--.       |', '   p       bbbbbbbbbbbbbbbbb       p'],
+    ['   |   .-. | o  ~ (@) ~  o | .-.   |', '   p   ppp b n  n www n  n b ppp   p'],
+    ['    \\  `---|_______________|---\'  / ', '    p  ppppbbbbbbbbbbbbbbbbbpppp  p '],
+    ['     `---------------------------\'  ', '     ppppppppppppppppppppppppppppp  '],
+  ];
+  const YADON_CLASS = { p: 'yadon-pink', c: 'yadon-cream', n: 'yadon-noodle', b: 'yadon-bowl', w: 'yadon-white' };
+  function yadonHtml() {
+    return YADON.map(([text, colors]) => {
+      let html = '';
+      for (let i = 0; i < text.length; ) {
+        let j = i;
+        while (j < text.length && colors[j] === colors[i]) j++;
+        const seg = esc(text.slice(i, j));
+        const cls = YADON_CLASS[colors[i]];
+        html += cls ? `<span class="${cls}">${seg}</span>` : seg;
+        i = j;
+      }
+      return html;
+    }).join('\n');
+  }
+
   // ---- commands ----
   const commands = {
     help() {
@@ -252,6 +291,30 @@ const data = {
     },
     sudo() {
       return '<span class="red">kitade-shogo is not in the sudoers file. This incident will be reported.</span>';
+    },
+    yadon() {
+      const pre = document.createElement('pre');
+      pre.className = 'yadon-aa';
+      pre.innerHTML = yadonHtml();
+      const wrap = document.createElement('div');
+      wrap.className = reduced ? 'out yadon-still' : 'out yadon-run';
+      wrap.appendChild(pre);
+      out.appendChild(wrap);
+      out.scrollTop = out.scrollHeight;
+      if (reduced) return null; // 動きを減らす設定では静止表示
+      const from = wrap.clientWidth;
+      const to = -pre.offsetWidth;
+      pre.style.transform = `translateX(${from}px)`;
+      const anim = pre.animate([{ transform: `translateX(${from}px)` }, { transform: `translateX(${to}px)` }], {
+        duration: (from - to) * 6, // ヤドンなのでゆっくり
+        easing: 'linear',
+      });
+      anim.onfinish = () => {
+        if (!wrap.isConnected) return; // 途中で clear されたら何もしない
+        wrap.remove();
+        print('<span class="muted">ヤドンはラーメンをすすりながら去っていった…</span>');
+      };
+      return null;
     },
     exit() {
       return '<span class="muted">logout</span>\n<span class="muted">(ページは閉じません。スクロールすると GUI があります)</span>';

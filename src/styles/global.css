@@ -184,6 +184,22 @@ a:hover {
   animation: blink 1s steps(1) infinite;
 }
 @keyframes blink { 50% { opacity: 0; } }
+.term .yadon-run { overflow: hidden; }
+.term .yadon-still { overflow-x: auto; }
+.term .yadon-aa {
+  display: inline-block;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.2;
+  white-space: pre;
+  will-change: transform;
+}
+.term .yadon-pink { color: #f2a0b5; }
+.term .yadon-cream { color: #eee0ba; }
+.term .yadon-white { color: var(--ink); }
+.term .yadon-noodle { color: var(--slo); }
+.term .yadon-bowl { color: var(--ink-2); }
 .term-line {
   display: flex;
   align-items: center;
@@ -528,6 +544,7 @@ section.block > h2 {
 /* ── responsive ─────────────────────────────── */
 @media (max-width: 52rem) {
   .term { height: min(72vh, 40rem); font-size: 0.875rem; }
+  .term .yadon-aa { font-size: 0.6875rem; }
   .term-body .row { grid-template-columns: 1fr; gap: 0; margin-bottom: 0.5rem; }
   section.block {
     grid-template-columns: 1fr;
