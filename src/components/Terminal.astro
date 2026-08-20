@@ -44,8 +44,6 @@ const fs = {
     ...site.publications.map((p) => `- ${p.title}\n  ${p.authors}\n  ${p.venue}\n  ${p.url}`),
   ].join('\n'),
   'contact.md': [
-    site.contactMessage,
-    '',
     `github : ${site.links.github}`,
     site.links.zenn ? `zenn   : ${site.links.zenn}` : '',
     site.links.qiita ? `qiita  : ${site.links.qiita}` : '',

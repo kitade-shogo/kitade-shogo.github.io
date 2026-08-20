@@ -51,7 +51,7 @@ export const site = {
       company: 'マーケティングテクノロジー企業 · 開発本部',
       title: '広告クリエイティブの法令遵守チェック SaaS の設計・開発・運用',
       period: '2025.03 – 2025.11',
-      role: 'Full-stack Engineer（Backend / Frontend / Infra）',
+      role: 'Full-stack Engineer',
       summary:
         '薬機法・景品表示法・特定商取引法に準拠した審査ワークフロー、クリエイティブ管理、承認フローを提供するマルチテナント SaaS を、PdM 1 名・エンジニア 3 名の少人数チームで設計から運用まで担当。',
       points: [
@@ -67,7 +67,7 @@ export const site = {
       company: '商業不動産向け Vertical SaaS 企業 · Enterprise 事業部',
       title: '商業施設向け Vertical SaaS のバックエンド / フロントエンド開発',
       period: '2023.11 – 2025.02',
-      role: 'Server-side Engineer',
+      role: 'Backend Engineer',
       summary:
         'テナント募集・交渉・契約・請求・入金管理までを一気通貫で扱う商業施設向け SaaS の API 開発・保守運用。詳細設計から実装、テスト、リリース、障害対応までを担当。チームは PdM 2 名、エンジニア 9 名。',
       points: [
@@ -98,6 +98,12 @@ export const site = {
 
   // 学歴。新しい順。status は空文字なら非表示
   education: [
+    {
+      school: 'RUNTEQ',
+      detail: 'プログラミングスクール',
+      status: '',
+      period: '2022 – 2023',
+    },
     {
       school: '京都大学大学院 工学研究科',
       detail: '物質エネルギー科学専攻',
@@ -154,20 +160,24 @@ export const site = {
 
   skills: [
     {
-      group: 'Languages & Frameworks',
-      items: ['Go', 'TypeScript / Next.js / Hono', 'Ruby / Ruby on Rails', 'React', 'Rust (Tauri / Windows UIA)', 'Python'],
+      group: 'Languages',
+      items: ['Go', 'TypeScript', 'Ruby', 'Rust', 'Python'],
+    },
+    {
+      group: 'Frameworks & Libraries',
+      items: ['Next.js', 'React', 'Hono', 'Ruby on Rails', 'Tauri', 'gRPC', 'Drizzle ORM'],
     },
     {
       group: 'Infrastructure',
-      items: ['Terraform', 'GKE / Kubernetes', 'Google Cloud (GKE, Cloud Run, Cloud SQL)', 'AWS', 'Cloud Service Mesh / proxyless gRPC', 'Docker', 'GitHub Actions'],
+      items: ['Google Cloud', 'AWS', 'Kubernetes', 'Terraform', 'Docker', 'GitHub Actions'],
     },
     {
       group: 'Data',
-      items: ['PostgreSQL (MVCC, index design, VACUUM)', 'MySQL', 'Valkey / Redis', 'BigQuery', 'dbt', 'Drizzle ORM'],
+      items: ['PostgreSQL', 'MySQL', 'Valkey / Redis', 'BigQuery', 'dbt'],
     },
     {
-      group: 'Design & Auth',
-      items: ['分散システム設計', 'DDD / Saga / Outbox', '正規化理論', 'キャッシュ階層設計', 'マルチテナント認証 (Clerk / Auth0)'],
+      group: 'Design',
+      items: ['分散システム設計', 'ドメイン駆動設計', 'パフォーマンスチューニング'],
     },
   ],
 
@@ -175,9 +185,6 @@ export const site = {
     // 代表的な記事があれば。なければ空配列のままでセクションごと非表示になります
     // { title: '記事タイトル', url: 'https://zenn.dev/ki2nik/articles/...', date: '2026-07' },
   ] as { title: string; url: string; date: string }[],
-
-  // Contact の見出し文。受付状況に合わせて書き換え
-  contactMessage: '設計や運用の話はいつでも歓迎です。GitHub か各 SNS からどうぞ。',
 
   links: {
     github: 'https://github.com/kitade-shogo',
