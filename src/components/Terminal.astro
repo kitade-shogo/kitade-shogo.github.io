@@ -128,6 +128,8 @@ const data = {
   const form = document.getElementById('term-form');
   const input = document.getElementById('term-in');
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // タッチ端末では自動フォーカスしない（ソフトウェアキーボードが開いて画面を隠すため）
+  const touch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
 
   const esc = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const linkify = (s) => esc(s).replace(/(https?:\/\/[^\s]+)/g, '<a href="$1">$1</a>');
@@ -390,17 +392,19 @@ const data = {
   document.querySelectorAll('.term-chips button').forEach((b) =>
     b.addEventListener('click', () => {
       run(b.dataset.cmd);
-      input.focus();
+      if (!touch) input.focus();
     })
   );
-  document.querySelector('.term-body').addEventListener('click', () => input.focus());
+  document.querySelector('.term-body').addEventListener('click', () => {
+    if (!touch) input.focus();
+  });
 
   // ---- boot sequence (typing replay) ----
   const boot = ['whoami', 'ls work/'];
   let skipped = false;
   const skip = () => (skipped = true);
   if (reduced || window.innerWidth < 640) {
-    input.focus({ preventScroll: true });
+    if (!touch) input.focus({ preventScroll: true });
   } else {
     out.innerHTML = '';
     document.addEventListener('keydown', skip, { once: true });
@@ -430,7 +434,7 @@ const data = {
         out.innerHTML = '';
         boot.forEach(run);
       }
-      input.focus({ preventScroll: true });
+      if (!touch) input.focus({ preventScroll: true });
     })();
   }
 </script>
