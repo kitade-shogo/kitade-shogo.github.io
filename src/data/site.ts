@@ -188,7 +188,7 @@ export const site = {
 
   links: {
     github: 'https://github.com/kitade-shogo',
-    zenn: 'https://zenn.dev/ki2nik',
+    zenn: 'https://zenn.dev/ki2niku',
     qiita: 'https://qiita.com/kobenikawaii',
     x: 'https://x.com/kobenisikakatan',
     linkedin: '', // 空なら非表示
