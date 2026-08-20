@@ -218,9 +218,14 @@ a:hover {
 }
 .term-chips {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 0.5rem;
   padding: 0 1.25rem 1rem;
+}
+.term-chips .chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 .term-chips button {
   font: inherit;
@@ -545,6 +550,17 @@ section.block > h2 {
 @media (max-width: 52rem) {
   .term { height: min(72vh, 40rem); font-size: 0.875rem; }
   .term .yadon-aa { font-size: 0.6875rem; }
+  /* チップは折り返さず行ごとに横スクロール（ターミナル本体の高さを守る） */
+  .term-chips .chip-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .term-chips .chip-row::-webkit-scrollbar { display: none; }
+  .term-chips .chip-row button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
   .term-body .row { grid-template-columns: 1fr; gap: 0; margin-bottom: 0.5rem; }
   section.block {
     grid-template-columns: 1fr;
