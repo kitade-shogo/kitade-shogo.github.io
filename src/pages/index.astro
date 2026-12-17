@@ -164,14 +164,17 @@ const year = new Date().getFullYear();
           <div class="books">
             {
               site.books.map((g) => (
-                <div>
-                  <h3>{g.group}</h3>
+                <details>
+                  <summary>
+                    <span>{g.group}</span>
+                    <span class="count">{g.items.length}</span>
+                  </summary>
                   <ul>
                     {g.items.map((t) => (
                       <li>{t}</li>
                     ))}
                   </ul>
-                </div>
+                </details>
               ))
             }
           </div>
