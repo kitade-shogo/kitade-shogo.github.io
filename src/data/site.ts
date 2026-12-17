@@ -20,17 +20,21 @@ export const site = {
       period: '2025.12 – 現在',
       role: 'Backend / Infrastructure Engineer',
       summary:
-        '動画広告 DSP の配信基盤を担当。RTB 入札に応答する Go 製配信サーバー、GCP / GKE を Terraform で管理する IaC、Kubernetes マニフェストの運用を中心に、管理画面・Web 広告 SDK・データ基盤まで横断的に手を入れている。',
+        '動画広告 DSP の配信基盤を担当。RTB 入札に応答する Go 製配信サーバーと周辺マイクロサービス、GCP / GKE を Terraform で管理する IaC、Kubernetes / Argo の運用を中心に、SLO 設計・セキュリティ強化・新規計測サービスの立ち上げから、管理画面・Web 広告 SDK・データ基盤まで横断的に手を入れている。',
       points: [
-        'Terraform による GCP / GKE 環境の IaC 整備と運用',
         'Go 製配信サーバーの機能開発・性能改善。20,000 req/s・p99 100ms 未満の要件を維持',
-        'Kubernetes マニフェスト管理、Cloud Service Mesh / proxyless gRPC の検証',
+        '入札の可用性・レイテンシの月次 SLO を定義し、burn-rate アラートと LB ベースの SSP 別ダッシュボードを整備',
+        'Redis / Valkey や ML 推論サーバーの障害時も入札を止めない縮退設計と、アプリ側から見たコマンド失敗率のメトリクス化・アラート',
+        'Web 広告のビュースルー計測サービス、クリックリターゲティングサービスを設計ドキュメントから実装・インフラ・段階リリースまで担当（Go / Valkey / Pub/Sub / BigQuery / dbt）',
+        'Istio から Cloud Service Mesh への移行、Cloud SQL の PostgreSQL 9.6 / 11 → 17 メジャーアップグレード（リハーサル・ロールバック用クローンを用意して実施）',
+        'Argo CD / Argo Workflows への IAP・Google OIDC SSO 導入、ファイアウォールの Terraform 管理化と SSH の IAP 限定化などのセキュリティ強化',
+        'VPA によるリソース適正化と、週次の推奨値レポートから AI エージェントに PR 作成を委譲する自動化。PodDisruptionBudget・ノードプール再編・年末トラフィックのキャパシティ計画',
         'Valkey / Redis とインプロセスキャッシュを組み合わせたキャッシュ階層の設計',
+        'MMP 計測の疎通を管理画面から検証できるトラッキングテスト環境、入札 QA 用の決定的シードデータ、golangci-lint の CI 導入',
         '広告マークアップ生成ツールを Python から Go へ再実装',
-        'TypeScript 製管理画面、JavaScript / TypeScript 製 Web 広告 SDK（WebGL / three.js）の保守改善',
-        'dbt によるデータ基盤、Astro 製コーポレートサイトの構築',
+        'TypeScript 製管理画面、JavaScript / TypeScript 製 Web 広告 SDK（WebGL / three.js）の保守改善、dbt によるデータ基盤、Astro 製コーポレートサイトの構築',
       ],
-      tags: ['Go', 'Terraform', 'GKE', 'Kubernetes', 'gRPC', 'Valkey', 'TypeScript', 'dbt'],
+      tags: ['Go', 'Terraform', 'GKE', 'Kubernetes', 'Argo', 'Cloud Monitoring', 'Valkey', 'Pub/Sub', 'BigQuery', 'TypeScript', 'dbt'],
     },
     {
       company: '業務委託（副業） · スタートアップ',
@@ -139,6 +143,12 @@ export const site = {
   // 個人プロジェクト・学習
   projects: [
     {
+      title: 'isucon-2026',
+      url: 'https://isucon.net/',
+      desc: 'ISUCON 2026 にチームで参加。PostgreSQL のインデックス追加とロック範囲の縮小、画像のローカルディスクキャッシュと署名のメモ化、SSE 通知のポーリング集約、カーネル・nginx チューニングなどを担当。事前に Claude Code 用の競技手順 skills と、計測・デプロイを自動化するサーバースクリプト一式を自作して臨んだ。',
+      tags: ['Go', 'PostgreSQL', 'nginx', 'Claude Code'],
+    },
+    {
       title: 'codecrafters-claude-code-go',
       url: 'https://github.com/kitade-shogo/codecrafters-claude-code-go',
       desc: 'CodeCrafters「Build your own Claude Code」を Go で実装。エージェントループ、OpenAI 互換のツール呼び出し、複数ツールの統合。',
@@ -169,7 +179,7 @@ export const site = {
     },
     {
       group: 'Infrastructure',
-      items: ['Google Cloud', 'AWS', 'Kubernetes', 'Terraform', 'Docker', 'GitHub Actions'],
+      items: ['Google Cloud', 'AWS', 'Kubernetes', 'Terraform', 'Argo CD / Argo Workflows', 'Docker', 'GitHub Actions'],
     },
     {
       group: 'Data',
@@ -177,7 +187,7 @@ export const site = {
     },
     {
       group: 'Design',
-      items: ['分散システム設計', 'ドメイン駆動設計', 'パフォーマンスチューニング'],
+      items: ['分散システム設計', 'SLO / オブザーバビリティ', 'ドメイン駆動設計', 'パフォーマンスチューニング'],
     },
   ],
 
