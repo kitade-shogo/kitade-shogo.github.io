@@ -2,7 +2,6 @@
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
 import Terminal from '../components/Terminal.astro';
-import SkillJar from '../components/SkillJar.astro';
 import { site } from '../data/site';
 
 const year = new Date().getFullYear();
@@ -142,22 +141,19 @@ const year = new Date().getFullYear();
 
       <section class="block" id="skills">
         <h2><span class="num">05</span>Skills</h2>
-        <div>
-          <SkillJar />
-          <div class="skills">
-            {
-              site.skills.map((g) => (
-                <div>
-                  <h3>{g.group}</h3>
-                  <ul>
-                    {g.items.map((s) => (
-                      <li data-skill={s}>{s}</li>
-                    ))}
-                  </ul>
-                </div>
-              ))
-            }
-          </div>
+        <div class="skills">
+          {
+            site.skills.map((g) => (
+              <div>
+                <h3>{g.group}</h3>
+                <ul>
+                  {g.items.map((s) => (
+                    <li>{s}</li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
         </div>
       </section>
 
