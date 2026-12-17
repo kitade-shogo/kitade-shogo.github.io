@@ -8,7 +8,6 @@ import { site } from '../data/site';
   <h1 class="hero-name">{site.name}</h1>
   <div class="hero-actions">
     <a class="btn btn-primary" href="#contact">Contact</a>
-    <a class="btn" href="#" data-open-terminal>Open terminal <kbd>`</kbd></a>
   </div>
 </section>
 
@@ -72,6 +71,26 @@ import { site } from '../data/site';
     return v;
   };
 
+  // SLO を連続で超えたら発火、しばらく収まったら復旧。状態はグラフの右上に薄く描く
+  const STATUS = {
+    ok: { text: '● healthy', rgb: '126,231,135' },
+    alert: { text: '▲ burn-rate alert firing', rgb: RED },
+    recovered: { text: '✓ resolved', rgb: AMBER },
+  };
+  let state: keyof typeof STATUS = 'ok';
+  let over = 0;
+  let under = 0;
+  let recoveredAt = 0;
+  const watch = (v: number, now: number) => {
+    over = v > SLO ? over + 1 : 0;
+    under = v > SLO ? 0 : under + 1;
+    if (state !== 'alert' && over >= 8) state = 'alert';
+    else if (state === 'alert' && under >= 45) {
+      state = 'recovered';
+      recoveredAt = now;
+    } else if (state === 'recovered' && now - recoveredAt > 4000) state = 'ok';
+  };
+
   const yOf = (v: number) => H * (1 - v / MAX);
 
   function resize() {
@@ -109,9 +128,15 @@ import { site } from '../data/site';
     ctx.lineTo(W, sy);
     ctx.stroke();
     ctx.restore();
+    // ラベルは右寄せ。左側はマスクで消えるので
     ctx.font = '500 10px "JetBrains Mono", ui-monospace, monospace';
+    ctx.textAlign = 'right';
     ctx.fillStyle = `rgba(${RED},0.6)`;
-    ctx.fillText('SLO  p99 < 100ms', 0, sy - 6);
+    ctx.fillText('SLO  p99 < 100ms', W, sy - 6);
+    const st = STATUS[state];
+    ctx.fillStyle = `rgba(${st.rgb},0.75)`;
+    ctx.fillText(st.text, W, 12);
+    ctx.textAlign = 'left';
 
     // 波形。SLO を超えた区間だけ赤で描く
     ctx.save();
@@ -202,7 +227,9 @@ import { site } from '../data/site';
     if (visible && !document.hidden && now - last > interval) {
       last = now;
       ms.shift();
-      ms.push(next());
+      const v = next();
+      ms.push(v);
+      watch(v, now);
       draw();
     }
     requestAnimationFrame(loop);

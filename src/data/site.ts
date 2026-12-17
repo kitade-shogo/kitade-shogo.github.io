@@ -8,7 +8,7 @@ export const site = {
   title: 'Backend / Infrastructure Engineer',
   tagline: '高スループットな広告配信システムを、速く・落とさず・安く動かす。',
   intro:
-    '広告配信プラットフォーム（DSP）のバックエンドとインフラを担当しています。GKE 上で毎秒 2 万リクエストを捌きながら p99 レイテンシ 100ms 未満を維持する配信系を、Go と Terraform で設計・運用しています。大学・大学院では工業化学を専攻し、そこからソフトウェアエンジニアに転身。Ruby on Rails でのバックエンド開発から始まり、TypeScript によるフルスタック開発とクラウドインフラ構築を経て、いまは Go と Kubernetes を軸に非機能要件の深いところへ。2026 年には本業と並行して、業務委託で Rust 製デスクトップアプリの開発にも携わりました。データベースや分散システムの内部構造を原理から理解し、設計判断に落とすことを大切にしています。',
+    '広告配信プラットフォーム（DSP）のバックエンド / インフラエンジニアです。GKE 上で毎秒 2 万リクエストを p99 100ms 未満で捌く配信系を、Go と Terraform で設計・運用しています。京都大学で工業化学を学んだのちエンジニアに転身し、Rails、TypeScript、Go と軸足を移しながら、データベースや分散システムを原理から理解して設計判断に落とすことを大切にしています。',
   location: 'Tokyo, Japan',
   availability: '', // 受付中になったら例: '業務委託での参画を受け付けています'（空なら非表示）
 
@@ -27,12 +27,6 @@ export const site = {
         'Redis / Valkey や ML 推論サーバーの障害時も入札を止めない縮退設計と、アプリ側から見たコマンド失敗率のメトリクス化・アラート',
         'Web 広告のビュースルー計測サービス、クリックリターゲティングサービスを設計ドキュメントから実装・インフラ・段階リリースまで担当（Go / Valkey / Pub/Sub / BigQuery / dbt）',
         'Istio から Cloud Service Mesh への移行、Cloud SQL の PostgreSQL 9.6 / 11 → 17 メジャーアップグレード（リハーサル・ロールバック用クローンを用意して実施）',
-        'Argo CD / Argo Workflows への IAP・Google OIDC SSO 導入、ファイアウォールの Terraform 管理化と SSH の IAP 限定化などのセキュリティ強化',
-        'VPA によるリソース適正化と、週次の推奨値レポートから AI エージェントに PR 作成を委譲する自動化。PodDisruptionBudget・ノードプール再編・年末トラフィックのキャパシティ計画',
-        'Valkey / Redis とインプロセスキャッシュを組み合わせたキャッシュ階層の設計',
-        'MMP 計測の疎通を管理画面から検証できるトラッキングテスト環境、入札 QA 用の決定的シードデータ、golangci-lint の CI 導入',
-        '広告マークアップ生成ツールを Python から Go へ再実装',
-        'TypeScript 製管理画面、JavaScript / TypeScript 製 Web 広告 SDK（WebGL / three.js）の保守改善、dbt によるデータ基盤、Astro 製コーポレートサイトの構築',
       ],
       tags: ['Go', 'Terraform', 'GKE', 'Kubernetes', 'Argo', 'Cloud Monitoring', 'Valkey', 'Pub/Sub', 'BigQuery', 'TypeScript', 'dbt'],
     },
@@ -109,22 +103,10 @@ export const site = {
       period: '2022 – 2023',
     },
     {
-      school: '京都大学大学院 工学研究科',
-      detail: '物質エネルギー科学専攻',
-      status: '', // 意図的に空（修了/中退を表示しない）
-      period: '2021 – 2022', // TODO: 在籍期間を確認
-    },
-    {
-      school: '京都大学 工学部',
-      detail: '工業化学科',
-      status: '卒業',
-      period: '2017 – 2021',
-    },
-    {
-      school: '石川県立金沢泉丘高等学校',
-      detail: '',
-      status: '卒業',
-      period: '2013 – 2016',
+      school: '京都大学 工学部 / 大学院 工学研究科',
+      detail: '工業化学科 卒業 · 物質エネルギー科学専攻',
+      status: '', // 意図的に空（大学院の修了/中退を表示しない）
+      period: '2017 – 2022', // TODO: 大学院の在籍期間を確認
     },
   ],
 
@@ -153,18 +135,6 @@ export const site = {
       url: 'https://github.com/kitade-shogo/codecrafters-claude-code-go',
       desc: 'CodeCrafters「Build your own Claude Code」を Go で実装。エージェントループ、OpenAI 互換のツール呼び出し、複数ツールの統合。',
       tags: ['Go'],
-    },
-    {
-      title: 'type-system-mechanism',
-      url: 'https://github.com/kitade-shogo/type-system-mechanism',
-      desc: 'TypeScript の型システムの仕組みを手を動かして確かめる学習リポジトリ。',
-      tags: ['TypeScript'],
-    },
-    {
-      title: 'ArtiClear',
-      url: 'https://github.com/kitade-shogo/ArtiClear-front',
-      desc: 'エンジニアになる前に個人開発したブックマーク管理アプリ。Rails API + JavaScript フロント + 現在のタブの OGP を取得する Chrome 拡張。',
-      tags: ['Ruby on Rails', 'JavaScript'],
     },
   ],
 

@@ -673,45 +673,8 @@ section.block > h2 {
 }
 
 /* books */
-.favorites {
-  list-style: none;
-  padding: 0;
-  margin: 0 0 3.5rem;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius);
-  background: var(--card);
-}
-.favorites li {
-  display: grid;
-  grid-template-columns: 2.5rem minmax(0, 1fr);
-  gap: 1rem;
-  padding: 1.25rem 1.5rem;
-  border-top: 1px solid var(--rule);
-}
-.favorites li:first-child {
-  border-top: 0;
-}
-.favorites .rank {
-  font-size: 0.875rem;
-  line-height: 1.75;
-  color: var(--ink-3);
-  font-variant-numeric: tabular-nums;
-}
-.favorites p {
-  margin: 0;
-}
-.fav-title {
-  font-weight: 500;
-}
-.fav-note {
-  margin-top: 0.3rem !important;
-  font-size: 0.9375rem;
-  line-height: 1.7;
-  color: var(--ink-2);
-  max-width: var(--measure);
-}
-.books-label span {
-  margin-left: 0.4rem;
+.books-label > span {
+  margin-left: 0.75rem;
   color: var(--ink-2);
 }
 .books {
@@ -768,6 +731,33 @@ section.block > h2 {
   padding-block: 0.3rem;
   font-size: 0.9375rem;
   line-height: 1.6;
+  color: var(--ink-2);
+}
+/* お気に入りの本だけ星と一言メモを付けて目立たせる */
+.fav-star {
+  color: var(--slo);
+}
+.books summary .fav-count {
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.books li.fav {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: calc(-1em - 0.5rem);
+  padding-block: 0.5rem;
+}
+.books li.fav .fav-title {
+  display: block;
+  color: var(--ink);
+  font-weight: 500;
+}
+.books li.fav .fav-note {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.8125rem;
+  line-height: 1.65;
   color: var(--ink-2);
 }
 

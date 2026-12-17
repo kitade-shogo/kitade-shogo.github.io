@@ -5,6 +5,7 @@ import Terminal from '../components/Terminal.astro';
 import { site } from '../data/site';
 
 const year = new Date().getFullYear();
+const favNotes = new Map(site.favorites.map((f) => [f.title, f.note]));
 ---
 
 <Base>
@@ -162,36 +163,39 @@ const year = new Date().getFullYear();
       <section class="block" id="books">
         <h2>Bookshelf</h2>
         <div>
-          <h3 class="books-label">Favorites</h3>
-          <ol class="favorites">
-            {
-              site.favorites.map((f, i) => (
-                <li>
-                  <span class="rank">{String(i + 1).padStart(2, '0')}</span>
-                  <div>
-                    <p class="fav-title">{f.title}</p>
-                    <p class="fav-note">{f.note}</p>
-                  </div>
-                </li>
-              ))
-            }
-          </ol>
-          <h3 class="books-label">All books <span>{site.books.reduce((n, g) => n + g.items.length, 0)}</span></h3>
+          <p class="books-label">
+            {site.books.reduce((n, g) => n + g.items.length, 0)} books
+            <span><span class="fav-star">★</span> favorites</span>
+          </p>
           <div class="books">
             {
-              site.books.map((g) => (
-                <details>
-                  <summary>
-                    <span>{g.group}</span>
-                    <span class="count">{g.items.length}</span>
-                  </summary>
-                  <ul>
-                    {g.items.map((t) => (
-                      <li>{t}</li>
-                    ))}
-                  </ul>
-                </details>
-              ))
+              site.books.map((g) => {
+                const favs = g.items.filter((t) => favNotes.has(t)).length;
+                return (
+                  <details>
+                    <summary>
+                      <span>{g.group}</span>
+                      {favs > 0 && <span class="fav-count"><span class="fav-star">★</span> {favs}</span>}
+                      <span class="count">{g.items.length}</span>
+                    </summary>
+                    <ul>
+                      {g.items.map((t) =>
+                        favNotes.has(t) ? (
+                          <li class="fav">
+                            <span class="fav-star" aria-label="お気に入り">★</span>
+                            <span>
+                              <span class="fav-title">{t}</span>
+                              <span class="fav-note">{favNotes.get(t)}</span>
+                            </span>
+                          </li>
+                        ) : (
+                          <li>{t}</li>
+                        ),
+                      )}
+                    </ul>
+                  </details>
+                );
+              })
             }
           </div>
         </div>
