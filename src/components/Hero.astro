@@ -79,20 +79,20 @@ const [first, ...rest] = site.name.split(' ');
     draw();
   });
 
-  if (!reduced) {
-    let visible = true;
-    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
-    let last = 0;
-    const loop = (now: number) => {
-      // 30fps に間引き、画面外やタブ非表示のときは描かない
-      if (visible && !document.hidden && now - last > 33) {
-        last = now;
-        ys.shift();
-        ys.push(next());
-        draw();
-      }
-      requestAnimationFrame(loop);
-    };
+  // 「視差効果を減らす」設定でも止めず、1/3 の速さでゆっくり流す
+  const interval = reduced ? 100 : 33;
+  let visible = true;
+  new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
+  let last = 0;
+  const loop = (now: number) => {
+    // 画面外やタブ非表示のときは描かない
+    if (visible && !document.hidden && now - last > interval) {
+      last = now;
+      ys.shift();
+      ys.push(next());
+      draw();
+    }
     requestAnimationFrame(loop);
-  }
+  };
+  requestAnimationFrame(loop);
 </script>
