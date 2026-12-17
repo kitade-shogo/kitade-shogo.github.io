@@ -644,12 +644,19 @@ section.block > h2 .num {
   color: var(--ink-2);
   max-width: var(--measure);
 }
-.books-count {
-  margin: 0 0 1.5rem;
+.books-label {
+  margin: 0 0 1rem;
   font-family: var(--font-mono);
+  font-weight: 400;
   font-size: 0.75rem;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
   color: var(--ink-3);
+}
+.books-label span {
+  margin-left: 0.5rem;
+  color: var(--ink-2);
+  letter-spacing: 0.06em;
 }
 .books {
   border-bottom: 1px solid var(--rule);
