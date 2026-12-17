@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import Hero from '../components/Hero.astro';
 import Terminal from '../components/Terminal.astro';
 import { site } from '../data/site';
 
@@ -16,14 +17,15 @@ const year = new Date().getFullYear();
         <a href="#projects">projects</a>
         <a href="#skills">skills</a>
         <a href="#contact">contact</a>
+        <a href="#" class="nav-term" data-open-terminal title="ターミナルを開く（` キー）">~/term</a>
       </nav>
     </header>
 
     <main>
-      <Terminal />
+      <Hero />
 
       <section class="block" id="about">
-        <h2>About</h2>
+        <h2><span class="num">01</span>About</h2>
         <div>
           <div class="prose">
             <p>{site.intro}</p>
@@ -42,7 +44,7 @@ const year = new Date().getFullYear();
       </section>
 
       <section class="block" id="work">
-        <h2>Work</h2>
+        <h2><span class="num">02</span>Work</h2>
         <div>
           {
             site.work.map((w) => (
@@ -76,7 +78,7 @@ const year = new Date().getFullYear();
       </section>
 
       <section class="block" id="background">
-        <h2>Background</h2>
+        <h2><span class="num">03</span>Background</h2>
         <div>
           <ul class="education">
             {
@@ -116,7 +118,7 @@ const year = new Date().getFullYear();
       </section>
 
       <section class="block" id="projects">
-        <h2>Projects</h2>
+        <h2><span class="num">04</span>Projects</h2>
         <div class="projects">
           {
             site.projects.map((p) => (
@@ -137,7 +139,7 @@ const year = new Date().getFullYear();
       </section>
 
       <section class="block" id="skills">
-        <h2>Skills</h2>
+        <h2><span class="num">05</span>Skills</h2>
         <div class="skills">
           {
             site.skills.map((g) => (
@@ -157,7 +159,7 @@ const year = new Date().getFullYear();
       {
         site.writing.length > 0 && (
           <section class="block writing" id="writing">
-            <h2>Writing</h2>
+            <h2><span class="num">06</span>Writing</h2>
             <ul>
               {site.writing.map((a) => (
                 <li>
@@ -171,7 +173,7 @@ const year = new Date().getFullYear();
       }
 
       <section class="block contact" id="contact">
-        <h2>Contact</h2>
+        <h2><span class="num">{site.writing.length > 0 ? "07" : "06"}</span>Contact</h2>
         <ul class="contact-links">
           <li>
             <a href={site.links.github} aria-label="GitHub" title="GitHub">
@@ -211,7 +213,8 @@ const year = new Date().getFullYear();
 
     <footer class="site-footer">
       <span>© {year} {site.name}</span>
-      <span>built with Astro · hosted on GitHub Pages · <a href="#top">back to terminal</a></span>
+      <span>built with Astro · hosted on GitHub Pages · <a href="#" data-open-terminal>open terminal <kbd>`</kbd></a></span>
     </footer>
   </div>
+  <Terminal />
 </Base>

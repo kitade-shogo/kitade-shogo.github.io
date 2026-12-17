@@ -1,0 +1,98 @@
+---
+import { site } from '../data/site';
+
+const [first, ...rest] = site.name.split(' ');
+---
+
+<section class="hero" id="top" aria-label="イントロダクション">
+  <canvas class="hero-wave" id="hero-wave" aria-hidden="true"></canvas>
+  <p class="hero-stat" aria-hidden="true">20,000 req/s · p99 &lt; 100ms</p>
+  <p class="hero-kicker">{site.title} — {site.location.split(',')[0]}</p>
+  <h1 class="hero-name">{first}<br />{rest.join(' ')}</h1>
+  <div class="hero-foot">
+    <p class="hero-tagline">{site.tagline}</p>
+    <a class="hero-scroll" href="#about">scroll ↓</a>
+  </div>
+</section>
+
+<script>
+  // 名前の背後を流れるレイテンシ波形。右端に新しい点を足し、左へ流していく
+  const canvas = document.getElementById('hero-wave') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const STEP = 2; // 点の間隔(px)
+  let W = 0;
+  let H = 0;
+  let ys: number[] = [];
+  let t = 0;
+
+  const next = () => {
+    t += 1;
+    let y = Math.sin(t * 0.024) * 0.035 + (Math.random() - 0.5) * 0.05;
+    if (Math.random() < 0.01) y -= 0.08 + Math.random() * 0.12; // ときどき跳ねるスパイク
+    return y;
+  };
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = canvas.getBoundingClientRect();
+    W = r.width;
+    H = r.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const n = Math.ceil(W / STEP) + 1;
+    while (ys.length < n) ys.push(next());
+    ys = ys.slice(-n);
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 12; i++) {
+      const x = Math.round((i * W) / 12) + 0.5;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.shadowColor = '#e3b341';
+    ctx.shadowBlur = 10;
+    ctx.strokeStyle = 'rgba(227,179,65,0.85)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ys.forEach((v, i) => {
+      const x = i * STEP;
+      const y = H * (0.55 + v * 2.2);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  resize();
+  draw();
+  window.addEventListener('resize', () => {
+    resize();
+    draw();
+  });
+
+  if (!reduced) {
+    let visible = true;
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
+    let last = 0;
+    const loop = (now: number) => {
+      // 30fps に間引き、画面外やタブ非表示のときは描かない
+      if (visible && !document.hidden && now - last > 33) {
+        last = now;
+        ys.shift();
+        ys.push(next());
+        draw();
+      }
+      requestAnimationFrame(loop);
+    };
+    requestAnimationFrame(loop);
+  }
+</script>

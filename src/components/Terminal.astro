@@ -67,16 +67,18 @@ const data = {
 };
 ---
 
-<section class="term" id="top" aria-label="インタラクティブなターミナル">
+<div class="term-overlay" id="term-overlay" hidden>
+<section class="term" role="dialog" aria-modal="true" aria-label="インタラクティブなターミナル">
   <div class="term-bar">
     <span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span>
     <span class="term-title">{site.handle} — zsh</span>
+    <button type="button" class="term-close" id="term-close" aria-label="ターミナルを閉じる">esc ×</button>
   </div>
   <div class="term-body" id="term-out" aria-live="polite">
     <!-- JS なしでも読めるように初期状態を静的に描画 -->
     <div class="line"><span class="prompt">$</span> whoami</div>
     <div class="out static">
-      <h1 class="term-h1">{site.name}</h1>
+      <p class="term-h1">{site.name}</p>
       <div class="muted">{site.title} · {site.location}</div>
       <div>{site.tagline}</div>
     </div>
@@ -118,12 +120,14 @@ const data = {
       <button type="button" data-cmd="help">help</button>
       <button type="button" data-cmd="open github">open github</button>
       <button type="button" data-cmd="open x">open x</button>
-      <button type="button" data-cmd="gui">gui ↓</button>
+      <button type="button" data-cmd="exit">exit</button>
     </div>
   </div>
 </section>
+</div>
 
 <script define:vars={{ data }}>
+  const overlay = document.getElementById('term-overlay');
   const out = document.getElementById('term-out');
   const form = document.getElementById('term-form');
   const input = document.getElementById('term-in');
@@ -243,7 +247,7 @@ const data = {
         '  <span class="blue">cat</span> &lt;file&gt;          ファイルを表示（例: cat work/01-go.md）',
         '  <span class="blue">tree</span>                全ファイルをツリー表示',
         '  <span class="blue">open</span> &lt;github|x|zenn|qiita&gt;   外部リンクを開く',
-        '  <span class="blue">gui</span>                 通常表示へスクロール',
+        '  <span class="blue">exit</span>                ターミナルを閉じる（Esc でも可）',
         '  <span class="blue">clear</span>               画面をクリア',
         '',
         '<span class="muted">Tab で補完 · ↑↓ で履歴</span>',
@@ -282,8 +286,8 @@ const data = {
       return `<span class="muted">opening</span> <a href="${url}">${url}</a>`;
     },
     gui() {
-      document.getElementById('about')?.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
-      return '<span class="muted">scrolling to GUI…</span>';
+      closeTerm();
+      return null;
     },
     clear() {
       out.innerHTML = '';
@@ -329,7 +333,8 @@ const data = {
       return null;
     },
     exit() {
-      return '<span class="muted">logout</span>\n<span class="muted">(ページは閉じません。スクロールすると GUI があります)</span>';
+      closeTerm();
+      return null;
     },
   };
   commands.ll = commands.ls;
@@ -405,42 +410,84 @@ const data = {
     if (!touch) input.focus();
   });
 
+  // ---- open / close（` か ~ キー、または data-open-terminal のリンクで開く）----
+  let booted = false;
+  let opener = null;
+  function openTerm() {
+    if (!overlay.hidden) return;
+    opener = document.activeElement;
+    overlay.hidden = false;
+    document.documentElement.classList.add('term-open');
+    if (!booted) {
+      booted = true;
+      bootSequence();
+    } else if (!touch) {
+      input.focus({ preventScroll: true });
+    }
+  }
+  function closeTerm() {
+    if (overlay.hidden) return;
+    overlay.hidden = true;
+    document.documentElement.classList.remove('term-open');
+    opener?.focus?.({ preventScroll: true });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') return closeTerm();
+    const typing = e.target instanceof HTMLElement && e.target.closest('input, textarea, [contenteditable]');
+    if ((e.key === '`' || e.key === '~') && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      e.preventDefault();
+      overlay.hidden ? openTerm() : closeTerm();
+    }
+  });
+  document.getElementById('term-close').addEventListener('click', closeTerm);
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeTerm();
+  });
+  document.querySelectorAll('[data-open-terminal]').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      openTerm();
+    })
+  );
+
   // ---- boot sequence (typing replay) ----
-  const boot = ['whoami', 'ls work/'];
-  let skipped = false;
-  const skip = () => (skipped = true);
-  if (reduced || window.innerWidth < 640) {
-    if (!touch) input.focus({ preventScroll: true });
-  } else {
-    out.innerHTML = '';
-    document.addEventListener('keydown', skip, { once: true });
-    (async () => {
-      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-      const typing = document.createElement('div');
-      typing.className = 'line';
-      out.appendChild(typing);
-      for (const cmd of boot) {
-        typing.innerHTML = '<span class="prompt">$</span> <span class="cursor"></span>';
-        let buf = '';
-        for (const ch of cmd) {
-          if (skipped) break;
-          buf += ch;
-          typing.innerHTML = `<span class="prompt">$</span> ${esc(buf)}<span class="cursor"></span>`;
-          await sleep(45 + Math.random() * 50);
-        }
-        if (skipped) break;
-        await sleep(250);
-        typing.remove();
-        run(cmd);
-        out.appendChild(typing);
-        await sleep(400);
-      }
-      typing.remove();
-      if (skipped) {
-        out.innerHTML = '';
-        boot.forEach(run);
-      }
+  function bootSequence() {
+    const boot = ['whoami', 'ls work/'];
+    let skipped = false;
+    const skip = () => (skipped = true);
+    if (reduced || window.innerWidth < 640) {
       if (!touch) input.focus({ preventScroll: true });
-    })();
+    } else {
+      out.innerHTML = '';
+      document.addEventListener('keydown', skip, { once: true });
+      (async () => {
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const typing = document.createElement('div');
+        typing.className = 'line';
+        out.appendChild(typing);
+        for (const cmd of boot) {
+          typing.innerHTML = '<span class="prompt">$</span> <span class="cursor"></span>';
+          let buf = '';
+          for (const ch of cmd) {
+            if (skipped) break;
+            buf += ch;
+            typing.innerHTML = `<span class="prompt">$</span> ${esc(buf)}<span class="cursor"></span>`;
+            await sleep(45 + Math.random() * 50);
+          }
+          if (skipped) break;
+          await sleep(250);
+          typing.remove();
+          run(cmd);
+          out.appendChild(typing);
+          await sleep(400);
+        }
+        typing.remove();
+        if (skipped) {
+          out.innerHTML = '';
+          boot.forEach(run);
+        }
+        if (!touch) input.focus({ preventScroll: true });
+      })();
+    }
   }
 </script>
