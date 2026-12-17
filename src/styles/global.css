@@ -132,6 +132,22 @@ a:hover {
   font-size: 0.6875rem;
   letter-spacing: 0.06em;
   color: var(--ink-3);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+  font-variant-numeric: tabular-nums;
+}
+.hero-status {
+  color: var(--green);
+  transition: color 0.3s;
+}
+.hero-status[data-state='alert'] {
+  color: var(--red);
+  animation: blink 1s steps(1) infinite;
+}
+.hero-status[data-state='recovered'] {
+  color: var(--slo);
 }
 .hero-kicker {
   position: relative;
@@ -801,6 +817,7 @@ section.block > h2 .num {
     top: 1.5rem;
     left: 0;
     right: auto;
+    align-items: flex-start;
   }
   .hero-foot {
     flex-direction: column;

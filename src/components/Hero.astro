@@ -6,7 +6,10 @@ const [first, ...rest] = site.name.split(' ');
 
 <section class="hero" id="top" aria-label="イントロダクション">
   <canvas class="hero-wave" id="hero-wave" aria-hidden="true"></canvas>
-  <p class="hero-stat" aria-hidden="true">20,000 req/s · p99 &lt; 100ms</p>
+  <div class="hero-stat" aria-hidden="true">
+    <span><span id="hero-rps">20,000</span> req/s · p99 <span id="hero-p99">&lt; 100ms</span></span>
+    <span class="hero-status" id="hero-status" data-state="ok">● healthy</span>
+  </div>
   <p class="hero-kicker">{site.title} — {site.location.split(',')[0]}</p>
   <h1 class="hero-name">{first}<br />{rest.join(' ')}</h1>
   <div class="hero-foot">
@@ -16,22 +19,90 @@ const [first, ...rest] = site.name.split(' ');
 </section>
 
 <script>
-  // 名前の背後を流れるレイテンシ波形。右端に新しい点を足し、左へ流していく
+  // 名前の背後を流れる p99 レイテンシのグラフ。右端に新しい点を足し、左へ流していく。
+  // ときどきインシデントが起きて SLO (100ms) を超え、アラート → 復旧までを演じる
   const canvas = document.getElementById('hero-wave') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
+  const hero = canvas.closest('.hero') as HTMLElement;
+  const rpsEl = document.getElementById('hero-rps')!;
+  const p99El = document.getElementById('hero-p99')!;
+  const statusEl = document.getElementById('hero-status')!;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(pointer: fine)').matches;
+
   const STEP = 2; // 点の間隔(px)
+  const SLO = 100; // ms
+  const MAX = 170; // グラフ上端の ms
+  const AMBER = '227,179,65';
+  const RED = '255,123,114';
+  const interval = reduced ? 100 : 33; // 1 点あたりの実時間(ms)
+
   let W = 0;
   let H = 0;
-  let ys: number[] = [];
+  let ms: number[] = [];
   let t = 0;
+  let hoverX: number | null = null;
 
-  const next = () => {
+  // インシデントの進行。phase: 0=平常 1=悪化 2=高止まり 3=回復
+  let phase = 0;
+  let phaseLeft = 0;
+  let peak = 0;
+  let level = 0; // ベースラインに上乗せされる ms
+  let untilIncident = 150 + Math.random() * 150; // 初回は数秒後に起こして見せる
+
+  const rand = (a: number, b: number) => a + Math.random() * (b - a);
+
+  const next = (allowIncident = true) => {
     t += 1;
-    let y = Math.sin(t * 0.024) * 0.035 + (Math.random() - 0.5) * 0.05;
-    if (Math.random() < 0.01) y -= 0.08 + Math.random() * 0.12; // ときどき跳ねるスパイク
-    return y;
+    if (phase === 0 && allowIncident && --untilIncident <= 0) {
+      phase = 1;
+      phaseLeft = rand(25, 40);
+      peak = rand(45, 70);
+    }
+    if (phase === 1) {
+      level += (peak - level) * 0.12;
+      if (--phaseLeft <= 0) {
+        phase = 2;
+        phaseLeft = rand(50, 90);
+      }
+    } else if (phase === 2) {
+      level = peak + rand(-6, 6);
+      if (--phaseLeft <= 0) phase = 3;
+    } else if (phase === 3) {
+      level *= 0.93;
+      if (level < 0.5) {
+        phase = 0;
+        level = 0;
+        untilIncident = rand(600, 1200);
+      }
+    }
+    let v = 68 + Math.sin(t * 0.024) * 6 + rand(-4, 4) + level;
+    if (Math.random() < 0.01) v += rand(8, 18); // ときどき跳ねる小さなスパイク
+    return v;
   };
+
+  // SLO を連続で超えたら発火、しばらく収まったら復旧
+  let state: 'ok' | 'alert' | 'recovered' = 'ok';
+  let over = 0;
+  let under = 0;
+  let recoveredAt = 0;
+  const setState = (s: typeof state, text: string) => {
+    state = s;
+    statusEl.dataset.state = s;
+    statusEl.textContent = text;
+  };
+  const watch = (v: number, now: number) => {
+    over = v > SLO ? over + 1 : 0;
+    under = v > SLO ? 0 : under + 1;
+    if (state !== 'alert' && over >= 8) setState('alert', '▲ burn-rate alert firing');
+    else if (state === 'alert' && under >= 45) {
+      setState('recovered', '✓ resolved');
+      recoveredAt = now;
+    }
+    else if (state === 'recovered' && now - recoveredAt > 4000) setState('ok', '● healthy');
+  };
+
+  const yOf = (v: number) => H * (1 - v / MAX);
 
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -42,8 +113,8 @@ const [first, ...rest] = site.name.split(' ');
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const n = Math.ceil(W / STEP) + 1;
-    while (ys.length < n) ys.push(next());
-    ys = ys.slice(-n);
+    while (ms.length < n) ms.unshift(next(false));
+    ms = ms.slice(-n);
   }
 
   function draw() {
@@ -57,20 +128,88 @@ const [first, ...rest] = site.name.split(' ');
       ctx.lineTo(x, H);
       ctx.stroke();
     }
+
+    // SLO ライン
+    const sy = Math.round(yOf(SLO)) + 0.5;
     ctx.save();
-    ctx.shadowColor = '#e3b341';
-    ctx.shadowBlur = 10;
-    ctx.strokeStyle = 'rgba(227,179,65,0.85)';
-    ctx.lineWidth = 1.3;
+    ctx.setLineDash([4, 6]);
+    ctx.strokeStyle = `rgba(${RED},0.35)`;
     ctx.beginPath();
-    ys.forEach((v, i) => {
-      const x = i * STEP;
-      const y = H * (0.55 + v * 2.2);
-      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-    });
+    ctx.moveTo(0, sy);
+    ctx.lineTo(W, sy);
     ctx.stroke();
     ctx.restore();
+    ctx.font = '500 10px "JetBrains Mono", ui-monospace, monospace';
+    ctx.fillStyle = `rgba(${RED},0.6)`;
+    ctx.fillText('SLO  p99 < 100ms', 0, sy - 6);
+
+    // 波形。SLO を超えた区間だけ赤で描く
+    ctx.save();
+    ctx.lineWidth = 1.3;
+    ctx.lineJoin = 'round';
+    let i = 1;
+    while (i < ms.length) {
+      const hot = Math.max(ms[i - 1], ms[i]) > SLO;
+      const rgb = hot ? RED : AMBER;
+      ctx.shadowColor = `rgb(${rgb})`;
+      ctx.shadowBlur = hot ? 14 : 10;
+      ctx.strokeStyle = `rgba(${rgb},${hot ? 0.95 : 0.85})`;
+      ctx.beginPath();
+      ctx.moveTo((i - 1) * STEP, yOf(ms[i - 1]));
+      while (i < ms.length && Math.max(ms[i - 1], ms[i]) > SLO === hot) {
+        ctx.lineTo(i * STEP, yOf(ms[i]));
+        i++;
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    if (hoverX !== null) drawHover(hoverX);
   }
+
+  // ホバー位置の値をクロスヘアとラベルで出す
+  function drawHover(px: number) {
+    const i = Math.max(0, Math.min(ms.length - 1, Math.round(px / STEP)));
+    const x = i * STEP;
+    const v = ms[i];
+    const y = yOf(v);
+    const hot = v > SLO;
+    ctx.strokeStyle = 'rgba(255,255,255,0.18)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(Math.round(x) + 0.5, 0);
+    ctx.lineTo(Math.round(x) + 0.5, H);
+    ctx.stroke();
+    ctx.fillStyle = `rgb(${hot ? RED : AMBER})`;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    const at = new Date(Date.now() - (ms.length - 1 - i) * interval);
+    const hhmmss = at.toLocaleTimeString('ja-JP', { hour12: false });
+    const label = `${hhmmss}  p99 ${v.toFixed(0)}ms`;
+    ctx.font = '500 11px "JetBrains Mono", ui-monospace, monospace';
+    const tw = ctx.measureText(label).width;
+    const bw = tw + 16;
+    const bh = 22;
+    const bx = x + 10 + bw > W ? x - 10 - bw : x + 10;
+    const by = Math.max(0, Math.min(H - bh, y - bh - 10));
+    ctx.fillStyle = 'rgba(10,10,10,0.92)';
+    ctx.strokeStyle = hot ? `rgba(${RED},0.6)` : '#2a2a2a';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
+    ctx.fillStyle = hot ? `rgb(${RED})` : '#ededed';
+    ctx.fillText(label, bx + 8, by + 15);
+  }
+
+  // 右上の数値は毎フレームだとちらつくので間引いて更新
+  let lastReadout = 0;
+  const readout = (now: number) => {
+    if (now - lastReadout < 400) return;
+    lastReadout = now;
+    p99El.textContent = `${ms[ms.length - 1].toFixed(0)}ms`;
+    rpsEl.textContent = Math.round(20000 + rand(-250, 250)).toLocaleString('en-US');
+  };
 
   resize();
   draw();
@@ -78,9 +217,22 @@ const [first, ...rest] = site.name.split(' ');
     resize();
     draw();
   });
+  // Web フォント読み込み後に SLO ラベルを描き直す
+  document.fonts?.ready.then(draw);
+
+  if (finePointer) {
+    hero.addEventListener('pointermove', (e) => {
+      const r = canvas.getBoundingClientRect();
+      hoverX = e.clientY >= r.top && e.clientY <= r.bottom ? e.clientX - r.left : null;
+      draw();
+    });
+    hero.addEventListener('pointerleave', () => {
+      hoverX = null;
+      draw();
+    });
+  }
 
   // 「視差効果を減らす」設定でも止めず、1/3 の速さでゆっくり流す
-  const interval = reduced ? 100 : 33;
   let visible = true;
   new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(canvas);
   let last = 0;
@@ -88,8 +240,11 @@ const [first, ...rest] = site.name.split(' ');
     // 画面外やタブ非表示のときは描かない
     if (visible && !document.hidden && now - last > interval) {
       last = now;
-      ys.shift();
-      ys.push(next());
+      ms.shift();
+      const v = next();
+      ms.push(v);
+      watch(v, now);
+      readout(now);
       draw();
     }
     requestAnimationFrame(loop);
