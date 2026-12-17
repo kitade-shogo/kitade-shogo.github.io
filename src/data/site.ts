@@ -136,6 +136,12 @@ export const site = {
       desc: 'CodeCrafters「Build your own Claude Code」を Go で実装。エージェントループ、OpenAI 互換のツール呼び出し、複数ツールの統合。',
       tags: ['Go'],
     },
+    {
+      title: 'type-system-mechanism',
+      url: 'https://github.com/kitade-shogo/type-system-mechanism',
+      desc: 'TypeScript の型システムの仕組みを手を動かして確かめる学習リポジトリ。',
+      tags: ['TypeScript'],
+    },
   ],
 
   skills: [

@@ -5,7 +5,7 @@ import Terminal from '../components/Terminal.astro';
 import { site } from '../data/site';
 
 const year = new Date().getFullYear();
-const favNotes = new Map(site.favorites.map((f) => [f.title, f.note]));
+const favorites = new Set(site.favorites.map((f) => f.title));
 ---
 
 <Base>
@@ -165,28 +165,25 @@ const favNotes = new Map(site.favorites.map((f) => [f.title, f.note]));
         <div>
           <p class="books-label">
             {site.books.reduce((n, g) => n + g.items.length, 0)} books
-            <span><span class="fav-star">★</span> favorites</span>
+            <span>★ favorites</span>
           </p>
           <div class="books">
             {
               site.books.map((g) => {
-                const favs = g.items.filter((t) => favNotes.has(t)).length;
+                const favs = g.items.filter((t) => favorites.has(t)).length;
                 return (
                   <details>
                     <summary>
                       <span>{g.group}</span>
-                      {favs > 0 && <span class="fav-count"><span class="fav-star">★</span> {favs}</span>}
+                      {favs > 0 && <span class="fav-count">★ {favs}</span>}
                       <span class="count">{g.items.length}</span>
                     </summary>
                     <ul>
                       {g.items.map((t) =>
-                        favNotes.has(t) ? (
+                        favorites.has(t) ? (
                           <li class="fav">
-                            <span class="fav-star" aria-label="お気に入り">★</span>
-                            <span>
-                              <span class="fav-title">{t}</span>
-                              <span class="fav-note">{favNotes.get(t)}</span>
-                            </span>
+                            {t}
+                            <span class="fav-mark" aria-label="お気に入り">★</span>
                           </li>
                         ) : (
                           <li>{t}</li>
