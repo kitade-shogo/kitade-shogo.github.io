@@ -1,7 +1,5 @@
 ---
 import { site } from '../data/site';
-
-const [first, ...rest] = site.name.split(' ');
 ---
 
 <section class="hero" id="top" aria-label="イントロダクション">
@@ -11,10 +9,11 @@ const [first, ...rest] = site.name.split(' ');
     <span class="hero-status" id="hero-status" data-state="ok">● healthy</span>
   </div>
   <p class="hero-kicker">{site.title} — {site.location.split(',')[0]}</p>
-  <h1 class="hero-name">{first}<br />{rest.join(' ')}</h1>
-  <div class="hero-foot">
-    <p class="hero-tagline">{site.tagline}</p>
-    <a class="hero-scroll" href="#about">scroll ↓</a>
+  <h1 class="hero-name">{site.name}</h1>
+  <p class="hero-tagline">{site.tagline}</p>
+  <div class="hero-actions">
+    <a class="btn btn-primary" href="#contact">Contact</a>
+    <a class="btn" href="#" data-open-terminal>Open terminal <kbd>`</kbd></a>
   </div>
 </section>
 

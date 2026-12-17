@@ -8,25 +8,27 @@ const year = new Date().getFullYear();
 ---
 
 <Base>
-  <div class="wrap">
-    <header class="site-header">
-      <a class="handle" href="/">{site.handle}</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="handle" href="/">{site.name}</a>
       <nav aria-label="ページ内">
-        <a href="#about">about</a>
-        <a href="#work">work</a>
-        <a href="#projects">projects</a>
-        <a href="#skills">skills</a>
-        <a href="#books">books</a>
-        <a href="#contact">contact</a>
-        <a href="#" class="nav-term" data-open-terminal title="ターミナルを開く（` キー）">~/term</a>
+        <a href="#about">About</a>
+        <a href="#work">Work</a>
+        <a href="#projects">Projects</a>
+        <a href="#skills">Skills</a>
+        <a href="#books">Books</a>
+        <a href="#contact">Contact</a>
+        <a href="#" class="btn nav-term" data-open-terminal title="ターミナルを開く（` キー）">Terminal</a>
       </nav>
-    </header>
+    </div>
+  </header>
+  <div class="wrap">
 
     <main>
       <Hero />
 
       <section class="block" id="about">
-        <h2><span class="num">01</span>About</h2>
+        <h2>About</h2>
         <div>
           <div class="prose">
             <p>{site.intro}</p>
@@ -45,8 +47,8 @@ const year = new Date().getFullYear();
       </section>
 
       <section class="block" id="work">
-        <h2><span class="num">02</span>Work</h2>
-        <div>
+        <h2>Work</h2>
+        <div class="work-list">
           {
             site.work.map((w) => (
               <article class="work-item">
@@ -79,7 +81,7 @@ const year = new Date().getFullYear();
       </section>
 
       <section class="block" id="background">
-        <h2><span class="num">03</span>Background</h2>
+        <h2>Background</h2>
         <div>
           <ul class="education">
             {
@@ -119,7 +121,7 @@ const year = new Date().getFullYear();
       </section>
 
       <section class="block" id="projects">
-        <h2><span class="num">04</span>Projects</h2>
+        <h2>Projects</h2>
         <div class="projects">
           {
             site.projects.map((p) => (
@@ -140,7 +142,7 @@ const year = new Date().getFullYear();
       </section>
 
       <section class="block" id="skills">
-        <h2><span class="num">05</span>Skills</h2>
+        <h2>Skills</h2>
         <div class="skills">
           {
             site.skills.map((g) => (
@@ -158,7 +160,7 @@ const year = new Date().getFullYear();
       </section>
 
       <section class="block" id="books">
-        <h2><span class="num">06</span>Bookshelf</h2>
+        <h2>Bookshelf</h2>
         <div>
           <h3 class="books-label">Favorites</h3>
           <ol class="favorites">
@@ -198,7 +200,7 @@ const year = new Date().getFullYear();
       {
         site.writing.length > 0 && (
           <section class="block writing" id="writing">
-            <h2><span class="num">07</span>Writing</h2>
+            <h2>Writing</h2>
             <ul>
               {site.writing.map((a) => (
                 <li>
@@ -212,7 +214,7 @@ const year = new Date().getFullYear();
       }
 
       <section class="block contact" id="contact">
-        <h2><span class="num">{site.writing.length > 0 ? "08" : "07"}</span>Contact</h2>
+        <h2>Contact</h2>
         <ul class="contact-links">
           <li>
             <a href={site.links.github} aria-label="GitHub" title="GitHub">
