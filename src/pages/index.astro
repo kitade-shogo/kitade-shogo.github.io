@@ -16,6 +16,7 @@ const year = new Date().getFullYear();
         <a href="#work">work</a>
         <a href="#projects">projects</a>
         <a href="#skills">skills</a>
+        <a href="#books">books</a>
         <a href="#contact">contact</a>
         <a href="#" class="nav-term" data-open-terminal title="ターミナルを開く（` キー）">~/term</a>
       </nav>
@@ -156,10 +157,31 @@ const year = new Date().getFullYear();
         </div>
       </section>
 
+      <section class="block" id="books">
+        <h2><span class="num">06</span>Bookshelf</h2>
+        <div>
+          <p class="books-count">{site.books.reduce((n, g) => n + g.items.length, 0)} books</p>
+          <div class="books">
+            {
+              site.books.map((g) => (
+                <div>
+                  <h3>{g.group}</h3>
+                  <ul>
+                    {g.items.map((t) => (
+                      <li>{t}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))
+            }
+          </div>
+        </div>
+      </section>
+
       {
         site.writing.length > 0 && (
           <section class="block writing" id="writing">
-            <h2><span class="num">06</span>Writing</h2>
+            <h2><span class="num">07</span>Writing</h2>
             <ul>
               {site.writing.map((a) => (
                 <li>
@@ -173,7 +195,7 @@ const year = new Date().getFullYear();
       }
 
       <section class="block contact" id="contact">
-        <h2><span class="num">{site.writing.length > 0 ? "07" : "06"}</span>Contact</h2>
+        <h2><span class="num">{site.writing.length > 0 ? "08" : "07"}</span>Contact</h2>
         <ul class="contact-links">
           <li>
             <a href={site.links.github} aria-label="GitHub" title="GitHub">

@@ -607,6 +607,42 @@ section.block > h2 .num {
   border-top: 1px solid var(--rule);
 }
 
+/* books */
+.books-count {
+  margin: 0 0 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+.books {
+  columns: 2 22rem;
+  column-gap: 3rem;
+}
+.books > div {
+  break-inside: avoid;
+  margin-bottom: 2rem;
+}
+.books h3 {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  margin: 0 0 0.6rem;
+}
+.books ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.books li {
+  padding-block: 0.35rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
 /* writing */
 .writing ul {
   list-style: none;

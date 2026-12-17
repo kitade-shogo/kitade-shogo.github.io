@@ -35,6 +35,7 @@ site.projects.forEach((p) => {
 const fs = {
   'about.md': [`# ${site.name}`, `${site.title} · ${site.location}`, '', site.intro].join('\n'),
   'approach.md': site.approach.map((a) => `## ${a.title}\n${a.body}`).join('\n\n'),
+  'books.md': site.books.map((g) => `## ${g.group}\n${g.items.map((i) => `- ${i}`).join('\n')}`).join('\n\n'),
   'skills.md': site.skills.map((g) => `## ${g.group}\n${g.items.map((i) => `- ${i}`).join('\n')}`).join('\n\n'),
   'background.md': [
     '## Education',
@@ -106,6 +107,7 @@ const data = {
     <div class="chip-row">
       <button type="button" data-cmd="cat about.md">cat about.md</button>
       <button type="button" data-cmd="cat skills.md">cat skills.md</button>
+      <button type="button" data-cmd="cat books.md">cat books.md</button>
       <button type="button" data-cmd="cat background.md">cat background.md</button>
     </div>
     <div class="chip-row">
