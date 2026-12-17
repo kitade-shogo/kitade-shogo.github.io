@@ -1,0 +1,530 @@
+---
+import { site } from '../data/site';
+
+const balls = site.skills.flatMap((g) => g.items.map((label) => ({ label, group: g.group })));
+---
+
+<div class="skill-jar" id="skill-jar" data-skills={JSON.stringify(balls)} hidden>
+  <canvas aria-hidden="true"></canvas>
+  <div class="jar-foot">
+    <span class="jar-hint" id="jar-hint">drag the jar to shake it · grab a ball and throw it</span>
+    <button type="button" class="jar-shake" id="jar-shake">shake ↯</button>
+  </div>
+</div>
+
+<script>
+  // スキルを瓶に詰めたボールにする。瓶を掴んで振る、ボールを掴んで投げる、スマホなら傾けて転がす。
+  // 物理演算は瓶に固定した座標系で解き、瓶を動かしたぶんは慣性力としてボールに返す
+  type Ball = {
+    label: string;
+    group: string;
+    lines: string[];
+    fs: number;
+    r: number;
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    entered: boolean; // 一度でも瓶の上空に入ったか。入るまでは天井に当たらない
+  };
+
+  const root = document.getElementById('skill-jar') as HTMLElement;
+  root.hidden = false;
+  const canvas = root.querySelector('canvas')!;
+  const ctx = canvas.getContext('2d')!;
+  const hint = document.getElementById('jar-hint')!;
+  const shakeBtn = document.getElementById('jar-shake')!;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const coarse = window.matchMedia('(pointer: coarse)').matches;
+
+  const G = 0.32; // 重力(px/step²)
+  const E = 0.35; // ボール同士の反発係数
+  const WALL_E = 0.4;
+  const SHAKE = 1.6; // 瓶の加速度をボールに返す倍率。大きいほど振ったときに暴れる
+  const FILL = 0.42; // 瓶の面積に対するボール面積の目安
+  const CR = 24; // 瓶の底の角丸
+  const TOP = 56; // 瓶の口より上の余白。投げたボールはここまで飛べる
+  const AMBER = '227,179,65';
+  const FONT = '"Inter Tight", "Zen Kaku Gothic New", sans-serif';
+
+  const items = new Map(
+    Array.from(document.querySelectorAll<HTMLElement>('[data-skill]')).map((el) => [el.dataset.skill!, el]),
+  );
+  const data: { label: string; group: string }[] = JSON.parse(root.dataset.skills!);
+  const balls: Ball[] = data.map((d) => ({ ...d, lines: [d.label], fs: 13, r: 20, x: 0, y: 0, vx: 0, vy: 0, entered: false }));
+
+  let W = 0;
+  let H = 0;
+  let PX = 0; // 瓶の左右の余白。振ったときにはみ出さない幅
+  let JW = 0;
+  let JH = 0;
+  let gx = 0;
+  let gy = G;
+
+  // 瓶のずれ。ドラッグ中はポインタに追従し、離すとばねで戻る
+  let ox = 0;
+  let oy = 0;
+  let svx = 0;
+  let svy = 0;
+  let pox = 0;
+  let poy = 0;
+  let pjvx = 0;
+  let pjvy = 0;
+
+  const rand = (a: number, b: number) => a + Math.random() * (b - a);
+  const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+  const font = (fs: number) => `500 ${fs}px ${FONT}`;
+
+  // ラベルが長いボールは 2 行に折る。「A / B」は / で、それ以外は真ん中に近い語の切れ目で
+  const segmenter = 'Segmenter' in Intl ? new Intl.Segmenter('ja', { granularity: 'word' }) : null;
+  const split = (label: string, fs: number): string[] => {
+    if (label.includes(' / ')) {
+      const [a, b] = label.split(' / ');
+      return [`${a} /`, b];
+    }
+    ctx.font = font(fs);
+    if (ctx.measureText(label).width < fs * 6.5) return [label];
+    const spaced = label.includes(' ');
+    let cands: number[] = [];
+    if (spaced) cands = [...label].flatMap((c, i) => (c === ' ' ? [i] : []));
+    else if (segmenter) cands = [...segmenter.segment(label)].map((s) => s.index).filter((i) => i > 0);
+    if (cands.length === 0) return [label];
+    const mid = label.length / 2;
+    const i = cands.reduce((best, c) => (Math.abs(c - mid) < Math.abs(best - mid) ? c : best));
+    return spaced ? [label.slice(0, i), label.slice(i + 1)] : [label.slice(0, i), label.slice(i)];
+  };
+  const radius = (lines: string[], fs: number) => {
+    ctx.font = font(fs);
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width));
+    const h = lines.length * fs * 1.25;
+    return Math.max(fs * 1.9, Math.hypot(w / 2, h / 2) + fs * 0.55);
+  };
+
+  // 瓶の大きさに合わせて文字サイズごと縮める
+  function sizeBalls() {
+    let area = 0;
+    for (const b of balls) area += Math.PI * radius(split(b.label, 13), 13) ** 2;
+    const fs = Math.max(9, 13 * Math.min(1, Math.sqrt((FILL * JW * JH) / area)));
+    for (const b of balls) {
+      b.fs = fs;
+      b.lines = split(b.label, fs);
+      b.r = radius(b.lines, fs);
+    }
+  }
+
+  function layout() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = canvas.getBoundingClientRect();
+    W = r.width;
+    H = r.height;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    PX = W < 500 ? 22 : 48;
+    JW = W - PX * 2;
+    JH = H - TOP - 14;
+    sizeBalls();
+    for (const b of balls) b.x = clamp(b.x, b.r, JW - b.r);
+  }
+
+  // 瓶の上から順番に落としていく
+  function spawn() {
+    const order = [...balls].sort(() => Math.random() - 0.5);
+    order.forEach((b, i) => {
+      b.x = rand(b.r, JW - b.r);
+      b.y = -TOP - b.r - i * 28;
+      b.vx = 0;
+      b.vy = 0;
+      b.entered = false;
+    });
+  }
+
+  // ---- physics ----
+  let drag: { ball: Ball; tx: number; ty: number } | null = null;
+  let jarDrag = false;
+
+  const wall = (b: Ball) => {
+    if (b.x < b.r) {
+      b.x = b.r;
+      if (b.vx < 0) b.vx = -b.vx * WALL_E;
+    } else if (b.x > JW - b.r) {
+      b.x = JW - b.r;
+      if (b.vx > 0) b.vx = -b.vx * WALL_E;
+    }
+    if (b.y > JH - b.r) {
+      b.y = JH - b.r;
+      if (b.vy > 0) b.vy = -b.vy * WALL_E;
+      b.vx *= 0.96; // 底の摩擦
+    }
+    if (!b.entered && b.y - b.r >= -TOP) b.entered = true;
+    if (b.entered && b.y < -TOP + b.r) {
+      b.y = -TOP + b.r;
+      if (b.vy < 0) b.vy = -b.vy * WALL_E;
+    }
+    // 底の角丸に沿わせる
+    if (b.r < CR && b.y > JH - CR && (b.x < CR || b.x > JW - CR)) {
+      const cx = b.x < CR ? CR : JW - CR;
+      const cy = JH - CR;
+      const dx = b.x - cx;
+      const dy = b.y - cy;
+      const d = Math.hypot(dx, dy);
+      const max = CR - b.r;
+      if (d > max) {
+        const nx = dx / d;
+        const ny = dy / d;
+        b.x = cx + nx * max;
+        b.y = cy + ny * max;
+        const vn = b.vx * nx + b.vy * ny;
+        if (vn > 0) {
+          b.vx -= (1 + WALL_E) * vn * nx;
+          b.vy -= (1 + WALL_E) * vn * ny;
+        }
+      }
+    }
+  };
+
+  const collide = (first: boolean) => {
+    for (let i = 0; i < balls.length; i++) {
+      const a = balls[i];
+      for (let j = i + 1; j < balls.length; j++) {
+        const b = balls[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const rr = a.r + b.r;
+        const d2 = dx * dx + dy * dy;
+        if (d2 >= rr * rr || d2 === 0) continue;
+        // 掴んでいるボールは質量無限大として押しのける
+        const ia = drag?.ball === a ? 0 : 1 / (a.r * a.r);
+        const ib = drag?.ball === b ? 0 : 1 / (b.r * b.r);
+        const s = ia + ib;
+        if (s === 0) continue;
+        const d = Math.sqrt(d2);
+        const nx = dx / d;
+        const ny = dy / d;
+        const overlap = rr - d;
+        a.x -= (nx * overlap * ia) / s;
+        a.y -= (ny * overlap * ia) / s;
+        b.x += (nx * overlap * ib) / s;
+        b.y += (ny * overlap * ib) / s;
+        if (!first) continue;
+        const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+        if (vn < 0) {
+          const imp = (-(1 + E) * vn) / s;
+          a.vx -= imp * ia * nx;
+          a.vy -= imp * ia * ny;
+          b.vx += imp * ib * nx;
+          b.vy += imp * ib * ny;
+        }
+      }
+    }
+  };
+
+  function step() {
+    if (!jarDrag) {
+      svx = (svx - ox * 0.12) * 0.75;
+      svy = (svy - oy * 0.12) * 0.75;
+      ox += svx;
+      oy += svy;
+    }
+    const jvx = ox - pox;
+    const jvy = oy - poy;
+    const jax = jvx - pjvx;
+    const jay = jvy - pjvy;
+    pox = ox;
+    poy = oy;
+    pjvx = jvx;
+    pjvy = jvy;
+
+    for (const b of balls) {
+      if (b === drag?.ball) continue;
+      b.vx = (b.vx + gx - jax * SHAKE) * 0.995;
+      b.vy = (b.vy + gy - jay * SHAKE) * 0.995;
+      b.x += b.vx;
+      b.y += b.vy;
+    }
+    if (drag) {
+      const b = drag.ball;
+      const nx = clamp(drag.tx, b.r, JW - b.r);
+      const ny = clamp(drag.ty, -TOP + b.r, JH - b.r);
+      b.vx = clamp(nx - b.x, -40, 40);
+      b.vy = clamp(ny - b.y, -40, 40);
+      b.x = nx;
+      b.y = ny;
+      b.entered = true;
+    }
+    for (let k = 0; k < 4; k++) {
+      collide(k === 0);
+      for (const b of balls) wall(b);
+    }
+  }
+
+  // ---- draw ----
+  let hot: string | null = null;
+  let hoverGroup = false; // ボールにホバーしているときだけグループ名を出す
+
+  function drawBall(b: Ball, isHot: boolean) {
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+    ctx.fillStyle = isHot ? `rgba(${AMBER},0.12)` : '#0b0b0b';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = isHot ? `rgba(${AMBER},0.9)` : '#363636';
+    ctx.stroke();
+    ctx.font = font(b.fs);
+    ctx.fillStyle = isHot ? '#ededed' : '#b3b3b3';
+    const lh = b.fs * 1.25;
+    const y0 = b.y - ((b.lines.length - 1) * lh) / 2;
+    b.lines.forEach((l, i) => ctx.fillText(l, b.x, y0 + i * lh));
+    if (isHot && hoverGroup) {
+      ctx.font = '500 10px "JetBrains Mono", ui-monospace, monospace';
+      ctx.fillStyle = `rgb(${AMBER})`;
+      ctx.fillText(b.group, b.x, b.y - b.r - 10);
+    }
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.save();
+    ctx.translate(PX + ox, TOP + oy);
+
+    // 瓶
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, JH - CR);
+    ctx.arcTo(0, JH, CR, JH, CR);
+    ctx.lineTo(JW - CR, JH);
+    ctx.arcTo(JW, JH, JW, JH - CR, CR);
+    ctx.lineTo(JW, 0);
+    ctx.fillStyle = 'rgba(255,255,255,0.015)';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#2e2e2e';
+    ctx.stroke();
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-6.5, -8.5, JW + 13, 8);
+    // ガラスの映り込み
+    ctx.beginPath();
+    ctx.moveTo(12, 16);
+    ctx.lineTo(12, JH - 36);
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    let top: Ball | null = null;
+    for (const b of balls) {
+      if (b.label === hot || b === drag?.ball) top = b;
+      else drawBall(b, false);
+    }
+    if (top) drawBall(top, true);
+    ctx.restore();
+  }
+
+  // ---- loop ----
+  let visible = false;
+  let started = false;
+  let running = false;
+  let still = 0;
+  let last = 0;
+  let acc = 0;
+  let down: { x: number; y: number; t: number; ball: Ball | null; moved: boolean } | null = null;
+
+  const loop = (now: number) => {
+    if (!visible) {
+      running = false;
+      return;
+    }
+    acc += Math.min(now - last, 66);
+    last = now;
+    let n = 0;
+    while (acc >= 1000 / 60 && n++ < 4) {
+      step();
+      acc -= 1000 / 60;
+    }
+    draw();
+    const moving = balls.some((b) => Math.abs(b.vx) > 0.06 || Math.abs(b.vy) > 0.06 || !b.entered);
+    still = moving || down || Math.abs(ox) > 0.1 || Math.abs(oy) > 0.1 ? 0 : still + 1;
+    // 落ち着いたら止めて CPU を使わない
+    if (still > 60) {
+      running = false;
+      return;
+    }
+    requestAnimationFrame(loop);
+  };
+
+  function wake() {
+    still = 0;
+    if (running || !visible || !started) return;
+    running = true;
+    last = performance.now();
+    acc = 0;
+    requestAnimationFrame(loop);
+  }
+
+  function start() {
+    started = true;
+    layout();
+    spawn();
+    if (reduced) {
+      // 動きを減らす設定なら、落ち着いた状態から見せる
+      for (let i = 0; i < 1500; i++) step();
+      draw();
+      return;
+    }
+    wake();
+  }
+
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (!visible) return;
+    if (!started) start();
+    else wake();
+  }).observe(canvas);
+
+  new ResizeObserver(() => {
+    if (!started) return;
+    layout();
+    draw();
+    wake();
+  }).observe(canvas);
+
+  // Web フォント読み込み後にボールの大きさを測り直す
+  document.fonts?.ready.then(() => {
+    if (!started) return;
+    layout();
+    draw();
+    wake();
+  });
+
+  // ---- interaction ----
+  const kick = (b: Ball) => {
+    b.vy = -rand(9, 13);
+    b.vx += rand(-3, 3);
+    wake();
+  };
+  const shake = () => {
+    for (const b of balls) {
+      b.vy -= rand(5, 10);
+      b.vx += rand(-3, 3);
+    }
+    svx = 10 * (Math.random() < 0.5 ? -1 : 1);
+    wake();
+  };
+  shakeBtn.addEventListener('click', shake);
+
+  const toJar = (e: PointerEvent) => {
+    const r = canvas.getBoundingClientRect();
+    return { x: e.clientX - r.left - PX - ox, y: e.clientY - r.top - TOP - oy };
+  };
+  const hit = (p: { x: number; y: number }) => {
+    for (let i = balls.length - 1; i >= 0; i--) {
+      const b = balls[i];
+      if (Math.hypot(p.x - b.x, p.y - b.y) <= b.r) return b;
+    }
+    return null;
+  };
+  const setHot = (label: string | null, fromBall: boolean) => {
+    if (hot !== label) {
+      if (hot) items.get(hot)?.classList.remove('is-hot');
+      if (label) items.get(label)?.classList.add('is-hot');
+      hot = label;
+    }
+    hoverGroup = fromBall;
+    if (!running) draw();
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!started) return;
+    if (e.pointerType === 'mouse') e.preventDefault();
+    requestTilt();
+    const p = toJar(e);
+    const ball = hit(p);
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), ball, moved: false };
+    canvas.setPointerCapture(e.pointerId);
+    if (ball) drag = { ball, tx: p.x, ty: p.y };
+    else jarDrag = true;
+    canvas.classList.add('is-grabbing');
+    wake();
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!started) return;
+    const p = toJar(e);
+    if (!down) {
+      if (e.pointerType !== 'mouse') return;
+      const b = hit(p);
+      canvas.style.cursor = b ? 'pointer' : '';
+      setHot(b?.label ?? null, !!b);
+      return;
+    }
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) down.moved = true;
+    if (drag) {
+      drag.tx = p.x;
+      drag.ty = p.y;
+    } else if (jarDrag) {
+      ox = clamp(e.clientX - down.x, -PX + 4, PX - 4);
+      oy = clamp(e.clientY - down.y, -24, 12);
+    }
+  });
+
+  const release = (e: PointerEvent) => {
+    if (!down) return;
+    // ほとんど動かさずに離したらクリック扱い。ボールなら跳ねさせ、瓶なら振る
+    if (!down.moved && performance.now() - down.t < 300 && e.type === 'pointerup') {
+      if (down.ball) kick(down.ball);
+      else shake();
+    }
+    drag = null;
+    jarDrag = false;
+    down = null;
+    canvas.classList.remove('is-grabbing');
+    wake();
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('pointerleave', () => {
+    if (!down) setHot(null, false);
+  });
+
+  // 下のスキル一覧とつなぐ。ホバーで対応するボールを光らせ、クリックで跳ねさせる
+  for (const [label, el] of items) {
+    el.addEventListener('mouseenter', () => setHot(label, false));
+    el.addEventListener('mouseleave', () => setHot(null, false));
+    el.addEventListener('click', () => {
+      const b = balls.find((x) => x.label === label);
+      if (b && started) kick(b);
+    });
+  }
+
+  // ---- tilt ----
+  // スマホを左右に傾けると重力の向きが変わる。iOS は許可が要るので最初のタップで聞く
+  let tiltOn = false;
+  const listenTilt = () => {
+    if (tiltOn) return;
+    tiltOn = true;
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma == null || (screen.orientation?.angle ?? 0) !== 0) return;
+      const nx = Math.sin((clamp(e.gamma, -60, 60) * Math.PI) / 180) * G * 1.3;
+      if (Math.abs(nx - gx) > 0.02) {
+        gx = nx;
+        wake();
+      }
+    });
+  };
+  const DOE = window.DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> } | undefined;
+  const needsPermission = typeof DOE?.requestPermission === 'function';
+  let tiltAsked = false;
+  function requestTilt() {
+    if (!coarse || !needsPermission || tiltAsked) return;
+    tiltAsked = true;
+    DOE!.requestPermission!()
+      .then((s) => s === 'granted' && listenTilt())
+      .catch(() => {});
+  }
+  if (coarse) {
+    hint.textContent = 'tap a ball to bounce it · tilt your phone';
+    if (!needsPermission && DOE) listenTilt();
+  }
+</script>
