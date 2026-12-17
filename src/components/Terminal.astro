@@ -35,7 +35,10 @@ site.projects.forEach((p) => {
 const fs = {
   'about.md': [`# ${site.name}`, `${site.title} · ${site.location}`, '', site.intro].join('\n'),
   'approach.md': site.approach.map((a) => `## ${a.title}\n${a.body}`).join('\n\n'),
-  'books.md': site.books.map((g) => `## ${g.group}\n${g.items.map((i) => `- ${i}`).join('\n')}`).join('\n\n'),
+  'books.md': [
+    `## Favorites\n${site.favorites.map((f) => `- ${f.title}\n  ${f.note}`).join('\n')}`,
+    ...site.books.map((g) => `## ${g.group}\n${g.items.map((i) => `- ${i}`).join('\n')}`),
+  ].join('\n\n'),
   'skills.md': site.skills.map((g) => `## ${g.group}\n${g.items.map((i) => `- ${i}`).join('\n')}`).join('\n\n'),
   'background.md': [
     '## Education',

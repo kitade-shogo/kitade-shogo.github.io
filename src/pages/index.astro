@@ -160,7 +160,20 @@ const year = new Date().getFullYear();
       <section class="block" id="books">
         <h2><span class="num">06</span>Bookshelf</h2>
         <div>
-          <p class="books-count">{site.books.reduce((n, g) => n + g.items.length, 0)} books</p>
+          <ol class="favorites">
+            {
+              site.favorites.map((f, i) => (
+                <li>
+                  <span class="rank">{String(i + 1).padStart(2, '0')}</span>
+                  <div>
+                    <p class="fav-title">{f.title}</p>
+                    <p class="fav-note">{f.note}</p>
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+          <p class="books-count">all {site.books.reduce((n, g) => n + g.items.length, 0)} books</p>
           <div class="books">
             {
               site.books.map((g) => (

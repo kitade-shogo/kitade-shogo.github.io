@@ -608,6 +608,42 @@ section.block > h2 .num {
 }
 
 /* books */
+.favorites {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 3rem;
+}
+.favorites li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding-block: 1.1rem;
+  border-top: 1px solid var(--rule);
+}
+.favorites li:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.favorites .rank {
+  font-family: var(--font-display);
+  font-weight: 300;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  color: var(--slo);
+}
+.favorites p {
+  margin: 0;
+}
+.fav-title {
+  font-weight: 700;
+  font-size: 1.0625rem;
+}
+.fav-note {
+  margin-top: 0.35rem !important;
+  font-size: 0.9375rem;
+  line-height: 1.7;
+  color: var(--ink-2);
+  max-width: var(--measure);
+}
 .books-count {
   margin: 0 0 1.5rem;
   font-family: var(--font-mono);
