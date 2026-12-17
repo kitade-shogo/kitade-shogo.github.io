@@ -185,32 +185,6 @@ a:hover {
   -webkit-mask-image: linear-gradient(90deg, transparent 45%, #000 85%);
   mask-image: linear-gradient(90deg, transparent 45%, #000 85%);
 }
-.hero-stat {
-  position: absolute;
-  top: 2.5rem;
-  right: 0;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  letter-spacing: 0.04em;
-  color: var(--ink-3);
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 0.2rem;
-  font-variant-numeric: tabular-nums;
-}
-.hero-status {
-  color: var(--green);
-  transition: color 0.3s;
-}
-.hero-status[data-state='alert'] {
-  color: var(--red);
-  animation: blink 1s steps(1) infinite;
-}
-.hero-status[data-state='recovered'] {
-  color: var(--slo);
-}
 .hero-kicker {
   position: relative;
   align-self: flex-start;
@@ -247,20 +221,12 @@ a:hover {
   background-clip: text;
   color: transparent;
 }
-.hero-tagline {
-  position: relative;
-  margin: 1.5rem 0 0;
-  max-width: 34rem;
-  font-size: clamp(1.0625rem, 1.6vw, 1.1875rem);
-  line-height: 1.7;
-  color: var(--ink-2);
-}
 .hero-actions {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
-  margin-top: 2.25rem;
+  margin-top: 2.5rem;
 }
 
 /* ── terminal overlay（` キーで開く）────────── */
@@ -893,12 +859,6 @@ section.block > h2 {
   .hero {
     min-height: 0;
     padding-block: 7rem 4rem;
-  }
-  .hero-stat {
-    top: 1.5rem;
-    left: 0;
-    right: auto;
-    align-items: flex-start;
   }
   /* 狭い画面では文字と重なるので、さらに薄く */
   .hero-wave {
