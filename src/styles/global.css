@@ -1,5 +1,5 @@
 :root {
-  /* palette: Linear 風のほぼ黒とグレー。SLO amber はヒーローの波形とステータスだけに使う */
+  /* palette: Linear 風のほぼ黒とグレー */
   --bg: #08090a;
   --bg-raised: #0f1011;
   --card: rgba(255, 255, 255, 0.025);
@@ -10,13 +10,10 @@
   --rule-strong: rgba(255, 255, 255, 0.14);
   --accent: #f7f8f8;
   --accent-ink: #ffffff;
-  --slo: #e3b341;
   --green: #7ee787;
-  --red: #ff7b72;
 
   --font-display: 'Inter', 'Zen Kaku Gothic New', sans-serif;
   --font-body: 'Inter', 'Zen Kaku Gothic New', 'Hiragino Sans', 'Noto Sans JP', sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --measure: 64ch;
   --radius: 12px;
@@ -111,14 +108,6 @@ a:hover {
   background: #d0d6e0;
   color: var(--bg);
 }
-.btn kbd {
-  font-size: 0.75rem;
-  line-height: 1.4;
-  padding: 0 0.4em;
-  color: var(--ink-3);
-  border-color: var(--rule-strong);
-  border-radius: 4px;
-}
 
 /* ── header ─────────────────────────────────── */
 .site-header {
@@ -155,12 +144,6 @@ a:hover {
   text-decoration: none;
 }
 .site-header nav a:hover {
-  color: var(--ink);
-}
-.site-header nav .nav-term {
-  height: 2rem;
-  padding-inline: 0.9rem;
-  font-size: 0.8125rem;
   color: var(--ink);
 }
 
@@ -237,179 +220,6 @@ a:hover {
   gap: 0.75rem;
   margin-top: 2.5rem;
 }
-
-/* ── terminal overlay（` キーで開く）────────── */
-.term-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: rgba(0, 0, 0, 0.72);
-  backdrop-filter: blur(6px);
-}
-.term-overlay[hidden] {
-  display: none;
-}
-html.term-open {
-  overflow: hidden;
-}
-.term-close {
-  margin-left: 1rem;
-  font: inherit;
-  font-size: 0.75rem;
-  color: var(--ink-3);
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.term-close:hover {
-  color: var(--ink);
-}
-kbd {
-  font-family: var(--font-mono);
-  border: 1px solid var(--rule);
-  padding: 0 0.3em;
-}
-
-/* ── terminal (hero) ───────────────────────── */
-.term {
-  width: min(64rem, 100%);
-  border: 1px solid #2a2a2a;
-  background: #050505;
-  font-family: var(--font-mono);
-  font-size: 0.9375rem;
-  line-height: 1.65;
-  display: flex;
-  flex-direction: column;
-  /* svh 非対応ブラウザは vh にフォールバック */
-  height: min(calc(100vh - 2rem), 46rem);
-  height: min(calc(100svh - 2rem), 46rem);
-}
-.term-bar {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.65rem 0.9rem;
-  background: var(--bg-raised);
-  border-bottom: 1px solid var(--rule);
-}
-.term-bar .dot {
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 50%;
-  background: #3a414a;
-}
-.term-bar .dot:nth-child(1) { background: #ff5f57; }
-.term-bar .dot:nth-child(2) { background: #febc2e; }
-.term-bar .dot:nth-child(3) { background: #28c840; }
-.term-title {
-  margin-left: auto;
-  font-size: 0.75rem;
-  color: var(--ink-3);
-}
-.term-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 1.1rem 1.25rem 0.5rem;
-  word-break: break-word;
-  cursor: text;
-}
-.term-body .out { white-space: pre-wrap; }
-.term-body .out.static { white-space: normal; }
-.term-body .line { color: var(--ink); }
-.term-body .out { margin: 0.35rem 0 1rem; color: var(--ink-2); }
-.term-body .out.muted { margin: 0 0 0.5rem; }
-.term-body .row {
-  display: grid;
-  grid-template-columns: 9.5rem 11rem 1fr;
-  gap: 0 1.25rem;
-}
-.term .prompt { color: var(--green); margin-right: 0.35rem; }
-.term .blue { color: #79c0ff; }
-.term .amber { color: var(--slo); }
-.term .red { color: var(--red); }
-.term .muted { color: var(--ink-3); }
-.term .h1, .term-h1 {
-  display: inline-block;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: clamp(1.75rem, 3.6vw, 2.5rem);
-  letter-spacing: -0.025em;
-  line-height: 1.15;
-  color: var(--ink);
-  margin: 0.1rem 0 0.3rem;
-}
-.term .h2 {
-  display: inline-block;
-  color: var(--ink);
-  font-weight: 600;
-  margin-top: 0.4rem;
-}
-.term a { color: #79c0ff; }
-.term .cursor {
-  display: inline-block;
-  width: 0.55em;
-  height: 1.1em;
-  background: var(--ink);
-  vertical-align: -0.2em;
-  animation: blink 1s steps(1) infinite;
-}
-@keyframes blink { 50% { opacity: 0; } }
-.term .yadon-run { overflow: hidden; }
-.term .yadon-still { overflow-x: auto; }
-.term .yadon-aa {
-  display: inline-block;
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
-  line-height: 1.2;
-  white-space: pre;
-  will-change: transform;
-}
-.term .yadon-pink { color: #f2a0b5; }
-.term .yadon-cream { color: #eee0ba; }
-.term .yadon-white { color: var(--ink); }
-.term .yadon-noodle { color: var(--slo); }
-.term .yadon-bowl { color: var(--ink-2); }
-.term-line {
-  display: flex;
-  align-items: center;
-  padding: 0.5rem 1.25rem 0.9rem;
-  border-top: 1px solid var(--rule);
-}
-.term-line input {
-  flex: 1;
-  background: transparent;
-  border: 0;
-  outline: 0;
-  color: var(--ink);
-  font: inherit;
-  caret-color: var(--ink);
-  padding: 0.2rem 0;
-}
-.term-chips {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  padding: 0 1.25rem 1rem;
-}
-.term-chips .chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.term-chips button {
-  font: inherit;
-  font-size: 0.75rem;
-  color: var(--ink-2);
-  background: var(--bg-raised);
-  border: 1px solid var(--rule);
-  padding: 0.3rem 0.7rem;
-  cursor: pointer;
-}
-.term-chips button:hover { color: var(--ink); border-color: var(--ink-3); }
 
 /* ── sections ───────────────────────────────── */
 section.block {
@@ -820,22 +630,7 @@ section.block > h2 {
 
 /* ── responsive ─────────────────────────────── */
 @media (max-width: 52rem) {
-
-  .term { font-size: 0.875rem; }
-  .term .yadon-aa { font-size: 0.6875rem; }
-  /* チップは折り返さず行ごとに横スクロール（ターミナル本体の高さを守る） */
-  .term-chips .chip-row {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .term-chips .chip-row::-webkit-scrollbar { display: none; }
-  .term-chips .chip-row button {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-  .term-body .row { grid-template-columns: 1fr; gap: 0; margin-bottom: 0.5rem; }
-  .site-header nav a:not(.nav-term, .nav-lang) {
+  .site-header nav a:not(.nav-lang) {
     display: none;
   }
   .hero {

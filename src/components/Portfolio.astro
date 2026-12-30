@@ -1,7 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import Hero from '../components/Hero.astro';
-import Terminal from '../components/Terminal.astro';
 import { paths, sites, ui, type Lang } from '../i18n';
 
 interface Props {
@@ -27,7 +26,6 @@ const favorites = new Set(site.favorites.map((f) => f.title));
         <a href="#books">Books</a>
         <a href="#contact">Contact</a>
         <a class="nav-lang" href={paths[t.switchTo.lang]} lang={t.switchTo.lang} hreflang={t.switchTo.lang}>{t.switchTo.label}</a>
-        <a href="#" class="btn nav-term" data-open-terminal title={t.openTerminal}>Terminal</a>
       </nav>
     </div>
   </header>
@@ -264,8 +262,7 @@ const favorites = new Set(site.favorites.map((f) => f.title));
 
     <footer class="site-footer">
       <span>© {year} {site.name}</span>
-      <span>built with Astro · hosted on GitHub Pages · <a href="#" data-open-terminal>open terminal <kbd>`</kbd></a></span>
+      <span>built with Astro · hosted on GitHub Pages</span>
     </footer>
   </div>
-  <Terminal lang={lang} />
 </Base>
