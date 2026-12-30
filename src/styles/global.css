@@ -220,6 +220,9 @@ a:hover {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  /* 背景は要素の箱の中にしか塗られないので、g の下端が切れないよう箱だけ下に広げる */
+  padding-bottom: 0.15em;
+  margin-bottom: -0.15em;
 }
 .hero-actions {
   position: relative;
