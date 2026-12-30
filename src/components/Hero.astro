@@ -1,8 +1,15 @@
 ---
-import { site } from '../data/site';
+import { sites, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const site = sites[lang];
+const t = ui[lang];
 ---
 
-<section class="hero" id="top" aria-label="イントロダクション">
+<section class="hero" id="top" aria-label={t.hero}>
   <canvas class="hero-wave" id="hero-wave" aria-hidden="true"></canvas>
   <p class="hero-kicker">{site.title} — {site.location.split(',')[0]}</p>
   <h1 class="hero-name">{site.name}</h1>

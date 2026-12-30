@@ -164,6 +164,12 @@ a:hover {
   color: var(--ink);
 }
 
+.books-note {
+  margin: 0 0 1rem;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
 /* ── hero ───────────────────────────────────── */
 .hero {
   position: relative;
@@ -829,7 +835,7 @@ section.block > h2 {
     white-space: nowrap;
   }
   .term-body .row { grid-template-columns: 1fr; gap: 0; margin-bottom: 0.5rem; }
-  .site-header nav a:not(.nav-term) {
+  .site-header nav a:not(.nav-term, .nav-lang) {
     display: none;
   }
   .hero {

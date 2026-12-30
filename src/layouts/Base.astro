@@ -1,17 +1,21 @@
 ---
 import '../styles/global.css';
-import { site } from '../data/site';
+import { paths, sites, type Lang } from '../i18n';
 
 interface Props {
+  lang: Lang;
   title?: string;
   description?: string;
 }
+const { lang } = Astro.props;
+const site = sites[lang];
 const { title = `${site.name} — ${site.title}`, description = site.tagline } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = new URL(paths[lang], Astro.site);
+const url = (l: Lang) => new URL(paths[l], Astro.site);
 ---
 
 <!doctype html>
-<html lang="ja">
+<html lang={lang}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -20,11 +24,15 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="theme-color" content="#08090a" />
     <meta name="color-scheme" content="dark" />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={url('en')} />
+    <link rel="alternate" hreflang="ja" href={url('ja')} />
+    <link rel="alternate" hreflang="x-default" href={url('en')} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
+    <meta property="og:locale" content={lang === 'ja' ? 'ja_JP' : 'en_US'} />
     <meta name="twitter:card" content="summary" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

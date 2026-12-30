@@ -1,5 +1,12 @@
 ---
-import { site } from '../data/site';
+import { sites, ui, type Lang } from '../i18n';
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const site = sites[lang];
+const t = ui[lang].term;
 
 // site.ts から仮想ファイルシステムを組み立てる（クライアントへ JSON で渡す）
 const slug = (s: string) =>
@@ -68,15 +75,17 @@ const data = {
   links: site.links,
   workIndex,
   fs,
+  help: t.help,
+  yadon: t.yadon,
 };
 ---
 
 <div class="term-overlay" id="term-overlay" hidden>
-<section class="term" role="dialog" aria-modal="true" aria-label="インタラクティブなターミナル">
+<section class="term" role="dialog" aria-modal="true" aria-label={t.dialog}>
   <div class="term-bar">
     <span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span><span class="dot" aria-hidden="true"></span>
     <span class="term-title">{site.handle} — zsh</span>
-    <button type="button" class="term-close" id="term-close" aria-label="ターミナルを閉じる">esc ×</button>
+    <button type="button" class="term-close" id="term-close" aria-label={t.close}>esc ×</button>
   </div>
   <div class="term-body" id="term-out" aria-live="polite">
     <!-- JS なしでも読めるように初期状態を静的に描画 -->
@@ -90,12 +99,12 @@ const data = {
     <div class="out static">
       {
         workIndex.map((row) => {
-          const [n, p, t] = row.split('\t');
+          const [n, p, title] = row.split('\t');
           return (
             <div class="row">
               <span class="blue">{n}</span>
               <span class="muted">{p}</span>
-              <span>{t}</span>
+              <span>{title}</span>
             </div>
           );
         })
@@ -104,9 +113,9 @@ const data = {
   </div>
   <form class="term-line" id="term-form" autocomplete="off">
     <label for="term-in" class="prompt">$</label>
-    <input id="term-in" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label="コマンド入力" />
+    <input id="term-in" type="text" spellcheck="false" autocapitalize="off" autocorrect="off" aria-label={t.input} />
   </form>
-  <div class="term-chips" aria-label="よく使うコマンド">
+  <div class="term-chips" aria-label={t.chips}>
     <div class="chip-row">
       <button type="button" data-cmd="cat about.md">cat about.md</button>
       <button type="button" data-cmd="cat skills.md">cat skills.md</button>
@@ -245,17 +254,18 @@ const data = {
   // ---- commands ----
   const commands = {
     help() {
+      const h = data.help;
       return [
         '<span class="h2">commands</span>',
-        '  <span class="blue">whoami</span>              自己紹介',
-        '  <span class="blue">ls</span> [dir]            ファイル一覧（work/ projects/）',
-        '  <span class="blue">cat</span> &lt;file&gt;          ファイルを表示（例: cat work/01-go.md）',
-        '  <span class="blue">tree</span>                全ファイルをツリー表示',
-        '  <span class="blue">open</span> &lt;github|x|zenn|qiita&gt;   外部リンクを開く',
-        '  <span class="blue">exit</span>                ターミナルを閉じる（Esc でも可）',
-        '  <span class="blue">clear</span>               画面をクリア',
+        `  <span class="blue">whoami</span>              ${esc(h.whoami)}`,
+        `  <span class="blue">ls</span> [dir]            ${esc(h.ls)}`,
+        `  <span class="blue">cat</span> &lt;file&gt;          ${esc(h.cat)}`,
+        `  <span class="blue">tree</span>                ${esc(h.tree)}`,
+        `  <span class="blue">open</span> &lt;github|x|zenn|qiita&gt;   ${esc(h.open)}`,
+        `  <span class="blue">exit</span>                ${esc(h.exit)}`,
+        `  <span class="blue">clear</span>               ${esc(h.clear)}`,
         '',
-        '<span class="muted">Tab で補完 · ↑↓ で履歴</span>',
+        `<span class="muted">${esc(h.keys)}</span>`,
       ].join('\n');
     },
     whoami() {
@@ -333,7 +343,7 @@ const data = {
       anim.onfinish = () => {
         if (!wrap.isConnected) return; // 途中で clear されたら何もしない
         wrap.remove();
-        print('<span class="muted">ヤドンはラーメンをすすりながら去っていった…</span>');
+        print(`<span class="muted">${esc(data.yadon)}</span>`);
       };
       return null;
     },

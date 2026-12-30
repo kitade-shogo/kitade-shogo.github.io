@@ -24,5 +24,7 @@ npm run dev
 
 ## 内容の編集
 
-- プロフィール・実績・スキル・連絡先: `src/data/site.ts`
+- 英語版が `/`（デフォルト）、日本語版が `/ja/`
+- プロフィール・実績・スキル・連絡先: 日本語は `src/data/site.ts`、英語は `src/data/site.en.ts`（両方を更新する）
+- ナビやターミナルなど画面部品の文言: `src/i18n/index.ts`
 - 見た目: `src/styles/global.css`
